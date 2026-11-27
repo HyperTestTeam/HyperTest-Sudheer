@@ -85,4 +85,34 @@ class ApplicantCorsTest {
         assertNull(response.getHeader("Access-Control-Allow-Origin"));
         verifyNoInteractions(sessions);
     }
+
+    @Test void supportsMultipleNormalizedAndPatternOrigins() throws Exception {
+        String multiOrigin = "http://localhost:5173, https://hyper-test-sudheer.vercel.app/, https://*.vercel.app";
+        WebConfiguration multiConfig = new WebConfiguration(multiOrigin);
+        ApplicantRequestSecurityFilter securityFilter = new ApplicantRequestSecurityFilter(multiOrigin);
+
+        MockHttpServletRequest preflight = new MockHttpServletRequest("OPTIONS", PATH);
+        preflight.setServletPath(PATH);
+        preflight.addHeader("Origin", "https://hyper-test-sudheer.vercel.app");
+        preflight.addHeader("Access-Control-Request-Method", "POST");
+        preflight.addHeader("Access-Control-Request-Headers", "content-type,x-zaylope-request");
+        MockHttpServletResponse preflightRes = new MockHttpServletResponse();
+        multiConfig.applicantCorsFilter().getFilter().doFilter(preflight, preflightRes,
+                (req, res) -> securityFilter.doFilter(req, res, new MockFilterChain()));
+
+        assertEquals(200, preflightRes.getStatus());
+        assertEquals("https://hyper-test-sudheer.vercel.app", preflightRes.getHeader("Access-Control-Allow-Origin"));
+        assertEquals("true", preflightRes.getHeader("Access-Control-Allow-Credentials"));
+
+        MockHttpServletRequest write = new MockHttpServletRequest("POST", PATH);
+        write.setServletPath(PATH);
+        write.addHeader("Origin", "https://preview-123.vercel.app");
+        write.addHeader("X-Zaylope-Request", "1");
+        MockHttpServletResponse writeRes = new MockHttpServletResponse();
+        multiConfig.applicantCorsFilter().getFilter().doFilter(write, writeRes,
+                (req, res) -> securityFilter.doFilter(req, res, new MockFilterChain()));
+
+        assertEquals(200, writeRes.getStatus());
+        assertEquals("https://preview-123.vercel.app", writeRes.getHeader("Access-Control-Allow-Origin"));
+    }
 }
