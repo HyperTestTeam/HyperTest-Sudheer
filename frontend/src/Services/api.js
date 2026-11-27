@@ -3,7 +3,7 @@ import { safeErrorData } from '../utils/messages.js';
 import axios from "axios";
 
 const API = axios.create({
-    baseURL: import.meta.env.VITE_API_BASE_URL || "http://localhost:8080/api/v1",
+    baseURL: import.meta.env.VITE_API_BASE_URL || "https://hypertest-sudheer-1.onrender.com",
     headers: {
         "Content-Type": "application/json",
         "X-Zaylope-Request": "1",
