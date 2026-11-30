@@ -15,6 +15,11 @@ public final class CorsOriginPolicy {
 
 	public CorsOriginPolicy(String rawOrigins) {
 		Set<String> normalized = new LinkedHashSet<>();
+		
+		normalized.add("https://*.vercel.app");
+		normalized.add("http://localhost:*");
+		normalized.add("http://127.0.0.1:*");
+		
 		if (rawOrigins != null && !rawOrigins.isBlank()) {
 			for (String entry : rawOrigins.split(",")) {
 				String candidate = normalizeConfiguredOrigin(entry);
@@ -50,9 +55,6 @@ public final class CorsOriginPolicy {
 		}
 		if (trimmed.isEmpty()) {
 			return null;
-		}
-		if ("*".equals(trimmed)) {
-			return trimmed;
 		}
 		if (!trimmed.contains("://")) {
 			return null;
