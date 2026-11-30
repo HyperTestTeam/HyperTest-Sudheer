@@ -1,0 +1,254 @@
+{
+  "kind": "Design preview only; not application acceptance tests",
+  "fontNote": "Remote font requests disabled for deterministic capture; system fallback shown. Preview requests existing Manrope/Inter families when online.",
+  "baseline": {
+    "title": "Page not found | ZayloPe",
+    "height": 998,
+    "viewportHeight": 768,
+    "card": {
+      "x": 403,
+      "y": 92,
+      "width": 560,
+      "height": 777.28125
+    },
+    "fixture": "Existing credential-preview build + API fixtures, no live authentication"
+  },
+  "results": [
+    {
+      "screen": "login-otp",
+      "width": 1366,
+      "height": 768,
+      "horizontalOverflow": false,
+      "documentHeight": 768
+    },
+    {
+      "screen": "login-password",
+      "width": 1366,
+      "height": 768,
+      "horizontalOverflow": false,
+      "documentHeight": 849
+    },
+    {
+      "screen": "verify",
+      "width": 1366,
+      "height": 768,
+      "horizontalOverflow": false,
+      "documentHeight": 768
+    },
+    {
+      "screen": "create",
+      "width": 1366,
+      "height": 768,
+      "horizontalOverflow": false,
+      "documentHeight": 768
+    },
+    {
+      "screen": "forgot",
+      "width": 1366,
+      "height": 768,
+      "horizontalOverflow": false,
+      "documentHeight": 768
+    },
+    {
+      "screen": "recovery",
+      "width": 1366,
+      "height": 768,
+      "horizontalOverflow": false,
+      "documentHeight": 768
+    },
+    {
+      "screen": "reset",
+      "width": 1366,
+      "height": 768,
+      "horizontalOverflow": false,
+      "documentHeight": 768
+    },
+    {
+      "screen": "change",
+      "width": 1366,
+      "height": 768,
+      "horizontalOverflow": false,
+      "documentHeight": 768
+    },
+    {
+      "screen": "success",
+      "width": 1366,
+      "height": 768,
+      "horizontalOverflow": false,
+      "documentHeight": 768
+    },
+    {
+      "screen": "reset-success",
+      "width": 1366,
+      "height": 768,
+      "horizontalOverflow": false,
+      "documentHeight": 768
+    },
+    {
+      "screen": "expired",
+      "width": 1366,
+      "height": 768,
+      "horizontalOverflow": false,
+      "documentHeight": 768
+    },
+    {
+      "screen": "recovery-expired",
+      "width": 1366,
+      "height": 768,
+      "horizontalOverflow": false,
+      "documentHeight": 768
+    },
+    {
+      "screen": "mismatch",
+      "width": 1366,
+      "height": 768,
+      "horizontalOverflow": false,
+      "documentHeight": 778
+    },
+    {
+      "screen": "code-expired",
+      "width": 1366,
+      "height": 768,
+      "horizontalOverflow": false,
+      "documentHeight": 768
+    },
+    {
+      "screen": "login-otp",
+      "width": 390,
+      "height": 844,
+      "horizontalOverflow": false,
+      "documentHeight": 844
+    },
+    {
+      "screen": "login-password",
+      "width": 390,
+      "height": 844,
+      "horizontalOverflow": false,
+      "documentHeight": 844
+    },
+    {
+      "screen": "verify",
+      "width": 390,
+      "height": 844,
+      "horizontalOverflow": false,
+      "documentHeight": 844
+    },
+    {
+      "screen": "create",
+      "width": 390,
+      "height": 844,
+      "horizontalOverflow": false,
+      "documentHeight": 844
+    },
+    {
+      "screen": "forgot",
+      "width": 390,
+      "height": 844,
+      "horizontalOverflow": false,
+      "documentHeight": 844
+    },
+    {
+      "screen": "recovery",
+      "width": 390,
+      "height": 844,
+      "horizontalOverflow": false,
+      "documentHeight": 844
+    },
+    {
+      "screen": "reset",
+      "width": 390,
+      "height": 844,
+      "horizontalOverflow": false,
+      "documentHeight": 844
+    },
+    {
+      "screen": "change",
+      "width": 390,
+      "height": 844,
+      "horizontalOverflow": false,
+      "documentHeight": 844
+    },
+    {
+      "screen": "success",
+      "width": 390,
+      "height": 844,
+      "horizontalOverflow": false,
+      "documentHeight": 844
+    },
+    {
+      "screen": "reset-success",
+      "width": 390,
+      "height": 844,
+      "horizontalOverflow": false,
+      "documentHeight": 844
+    },
+    {
+      "screen": "expired",
+      "width": 390,
+      "height": 844,
+      "horizontalOverflow": false,
+      "documentHeight": 844
+    },
+    {
+      "screen": "recovery-expired",
+      "width": 390,
+      "height": 844,
+      "horizontalOverflow": false,
+      "documentHeight": 844
+    },
+    {
+      "screen": "mismatch",
+      "width": 390,
+      "height": 844,
+      "horizontalOverflow": false,
+      "documentHeight": 844
+    },
+    {
+      "screen": "code-expired",
+      "width": 390,
+      "height": 844,
+      "horizontalOverflow": false,
+      "documentHeight": 844
+    },
+    {
+      "screen": "create",
+      "width": 320,
+      "horizontalOverflow": false
+    },
+    {
+      "screen": "create",
+      "width": 375,
+      "horizontalOverflow": false
+    },
+    {
+      "screen": "create",
+      "width": 430,
+      "horizontalOverflow": false
+    },
+    {
+      "screen": "create",
+      "width": 768,
+      "horizontalOverflow": false
+    },
+    {
+      "screen": "create",
+      "width": 1024,
+      "horizontalOverflow": false
+    },
+    {
+      "screen": "create",
+      "width": 1280,
+      "horizontalOverflow": false
+    },
+    {
+      "screen": "create",
+      "width": 1440,
+      "horizontalOverflow": false
+    },
+    {
+      "screen": "create",
+      "width": 1920,
+      "horizontalOverflow": false
+    }
+  ]
+}

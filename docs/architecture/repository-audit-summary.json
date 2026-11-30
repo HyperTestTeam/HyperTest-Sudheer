@@ -1,0 +1,20 @@
+{
+  "exactDuplicateAssetGroups": [
+    [
+      "frontend/src/assets/react.svg",
+      "frontend/src/assets copy/react.svg"
+    ],
+    [
+      "frontend/src/assets/vite.svg",
+      "frontend/src/assets copy/vite.svg"
+    ]
+  ],
+  "backendProductionJavaFiles": 189,
+  "backendTestJavaFiles": 55,
+  "migrationFiles": 13,
+  "repairSqlFiles": 6,
+  "sourceRootGitMetadataPresent": false,
+  "frontendGitMetadataPresent": false,
+  "backendGitMetadataPresent": false,
+  "githubActionsWorkflows": 0
+}

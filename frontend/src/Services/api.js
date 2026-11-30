@@ -1,16 +1,16 @@
-import { safeErrorData } from '../utils/messages.js';
 
 import axios from "axios";
+import { safeErrorData } from "../utils/messages.js";
 
-const defaultApiBaseUrl = import.meta.env.PROD
-    ? "https://hypertest-sudheer-1.onrender.com/api/v1"
-    : "http://localhost:8080/api/v1";
-const configuredApiBaseUrl = import.meta.env.VITE_API_BASE_URL?.trim();
-const apiBaseUrl = (configuredApiBaseUrl || defaultApiBaseUrl).replace(/\/+$/, "");
+const defaultApiBaseUrl =
+    "https://hypertest-sudheer-1.onrender.com/api/v1";
 
-if (!apiBaseUrl) {
-    throw new Error("VITE_API_BASE_URL must contain an API base URL.");
-}
+const configuredApiBaseUrl =
+    import.meta.env.VITE_API_BASE_URL?.trim();
+
+const apiBaseUrl = (
+    configuredApiBaseUrl || defaultApiBaseUrl
+).replace(/\/+$/, "");
 
 const API = axios.create({
     baseURL: apiBaseUrl,
@@ -22,13 +22,22 @@ const API = axios.create({
     timeout: 15000,
 });
 
-API.interceptors.response.use(response => {
-    return response;
-}, error => {
-    if (error.response) error.response.data = safeErrorData(error.response.data, error.response.status);
-    error.message = error.response ? error.response.data.detail : 'Please check your internet connection and try again.';
-    return Promise.reject(error);
-});
+API.interceptors.response.use(
+    (response) => response,
+    (error) => {
+        if (error.response) {
+            error.response.data = safeErrorData(
+                error.response.data,
+                error.response.status
+            );
+        }
+
+        error.message =
+            error.response?.data?.detail ||
+            "Unable to connect to the server. Please try again.";
+
+        return Promise.reject(error);
+    }
+);
+
 export default API;
-
-

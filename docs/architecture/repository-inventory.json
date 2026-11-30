@@ -1,0 +1,612 @@
+{
+  ".github/modernize": {
+    "files": 3,
+    "bytes": 1309,
+    "extensions": {
+      "": 1,
+      ".ps1": 1,
+      ".sh": 1
+    }
+  },
+  ".impeccable/design.json": {
+    "files": 1,
+    "bytes": 10190,
+    "extensions": {
+      ".json": 1
+    }
+  },
+  ".impeccable/mocks": {
+    "files": 5,
+    "bytes": 21863,
+    "extensions": {
+      ".json": 1,
+      ".html": 4
+    }
+  },
+  ".impeccable/questions": {
+    "files": 5,
+    "bytes": 4044,
+    "extensions": {
+      "": 1,
+      ".json": 3,
+      ".log": 1
+    }
+  },
+  ".impeccable/review": {
+    "files": 2,
+    "bytes": 73035,
+    "extensions": {
+      ".png": 2
+    }
+  },
+  ".impeccable/surfaces": {
+    "files": 1,
+    "bytes": 3006,
+    "extensions": {
+      ".md": 1
+    }
+  },
+  ".vscode/settings.json": {
+    "files": 1,
+    "bytes": 122,
+    "extensions": {
+      ".json": 1
+    }
+  },
+  "IDE metadata": {
+    "files": 570,
+    "bytes": 190352520,
+    "extensions": {
+      "": 195,
+      ".ini": 2,
+      ".zip": 2,
+      ".json": 16,
+      ".index": 157,
+      ".dat": 5,
+      ".tree": 2,
+      ".version": 4,
+      ".resources": 2,
+      ".prefs": 42,
+      ".launch": 1,
+      ".xml": 23,
+      ".properties": 7,
+      ".xmi": 2,
+      ".txt": 4,
+      ".history": 1,
+      ".lifecyclemapping": 1,
+      ".ser": 2,
+      ".container": 2,
+      ".log": 13,
+      ".pma": 4,
+      ".db": 2,
+      ".db-journal": 1,
+      ".old": 19,
+      ".bak": 1,
+      ".db-wal": 1,
+      ".journal": 1,
+      ".hyb": 52,
+      ".pb": 3,
+      ".0-0": 1,
+      ".dll": 1,
+      ".js": 1
+    }
+  },
+  "backend/.classpath": {
+    "files": 1,
+    "bytes": 2357,
+    "extensions": {
+      "": 1
+    }
+  },
+  "backend/.gitattributes": {
+    "files": 1,
+    "bytes": 38,
+    "extensions": {
+      "": 1
+    }
+  },
+  "backend/.gitignore": {
+    "files": 1,
+    "bytes": 435,
+    "extensions": {
+      "": 1
+    }
+  },
+  "backend/.mvn": {
+    "files": 1,
+    "bytes": 168,
+    "extensions": {
+      ".properties": 1
+    }
+  },
+  "backend/.project": {
+    "files": 1,
+    "bytes": 1040,
+    "extensions": {
+      "": 1
+    }
+  },
+  "backend/.settings": {
+    "files": 5,
+    "bytes": 1683,
+    "extensions": {
+      ".prefs": 5
+    }
+  },
+  "backend/auth-main-startup.log": {
+    "files": 1,
+    "bytes": 12150,
+    "extensions": {
+      ".log": 1
+    }
+  },
+  "backend/auth-mysql-tests.log": {
+    "files": 1,
+    "bytes": 15526,
+    "extensions": {
+      ".log": 1
+    }
+  },
+  "backend/auth-regression-tests.log": {
+    "files": 1,
+    "bytes": 88434,
+    "extensions": {
+      ".log": 1
+    }
+  },
+  "backend/auth-targeted-tests.log": {
+    "files": 1,
+    "bytes": 8141,
+    "extensions": {
+      ".log": 1
+    }
+  },
+  "backend/explicit-compile.log": {
+    "files": 1,
+    "bytes": 3499,
+    "extensions": {
+      ".log": 1
+    }
+  },
+  "backend/explicit-mysql.log": {
+    "files": 1,
+    "bytes": 15837,
+    "extensions": {
+      ".log": 1
+    }
+  },
+  "backend/explicit-regression.log": {
+    "files": 1,
+    "bytes": 88885,
+    "extensions": {
+      ".log": 1
+    }
+  },
+  "backend/identity-mysql-tests.log": {
+    "files": 1,
+    "bytes": 15205,
+    "extensions": {
+      ".log": 1
+    }
+  },
+  "backend/identity-regression-tests.log": {
+    "files": 1,
+    "bytes": 86486,
+    "extensions": {
+      ".log": 1
+    }
+  },
+  "backend/identity-targeted-tests.log": {
+    "files": 1,
+    "bytes": 12351,
+    "extensions": {
+      ".log": 1
+    }
+  },
+  "backend/login-regression-tests.log": {
+    "files": 1,
+    "bytes": 84042,
+    "extensions": {
+      ".log": 1
+    }
+  },
+  "backend/login-startup-check.log": {
+    "files": 1,
+    "bytes": 54696,
+    "extensions": {
+      ".log": 1
+    }
+  },
+  "backend/login-targeted-tests.log": {
+    "files": 1,
+    "bytes": 26577,
+    "extensions": {
+      ".log": 1
+    }
+  },
+  "backend/mvnw": {
+    "files": 1,
+    "bytes": 11790,
+    "extensions": {
+      "": 1
+    }
+  },
+  "backend/mvnw.cmd": {
+    "files": 1,
+    "bytes": 8292,
+    "extensions": {
+      ".cmd": 1
+    }
+  },
+  "backend/pom.xml": {
+    "files": 1,
+    "bytes": 3834,
+    "extensions": {
+      ".xml": 1
+    }
+  },
+  "backend/premium-live-final.log": {
+    "files": 1,
+    "bytes": 15294,
+    "extensions": {
+      ".log": 1
+    }
+  },
+  "backend/premium-mysql.log": {
+    "files": 1,
+    "bytes": 15887,
+    "extensions": {
+      ".log": 1
+    }
+  },
+  "backend/repair-otp-schema.ps1": {
+    "files": 1,
+    "bytes": 4863,
+    "extensions": {
+      ".ps1": 1
+    }
+  },
+  "backend/src": {
+    "files": 271,
+    "bytes": 1123299,
+    "extensions": {
+      ".java": 244,
+      ".properties": 4,
+      ".sql": 19,
+      ".conf": 1,
+      ".json": 1,
+      ".md": 1,
+      ".txt": 1
+    }
+  },
+  "backend/start-backend.cmd": {
+    "files": 1,
+    "bytes": 2310,
+    "extensions": {
+      ".cmd": 1
+    }
+  },
+  "backend/target": {
+    "files": 893,
+    "bytes": 231943071,
+    "extensions": {
+      ".log": 3,
+      ".json": 5,
+      ".properties": 4,
+      ".class": 322,
+      ".sql": 19,
+      ".conf": 1,
+      ".md": 1,
+      ".lst": 4,
+      ".dblwr": 2,
+      "": 37,
+      ".cnf": 1,
+      ".pem": 8,
+      ".err": 1,
+      ".ibd": 230,
+      ".csm": 2,
+      ".csv": 2,
+      ".sdi": 112,
+      ".dumpstream": 34,
+      ".txt": 53,
+      ".xml": 52
+    }
+  },
+  "backend/test-otp.ps1": {
+    "files": 1,
+    "bytes": 4871,
+    "extensions": {
+      ".ps1": 1
+    }
+  },
+  "docs/authentication-architecture-verification.md": {
+    "files": 1,
+    "bytes": 16544,
+    "extensions": {
+      ".md": 1
+    }
+  },
+  "docs/codex-ecc-workflow.md": {
+    "files": 1,
+    "bytes": 8070,
+    "extensions": {
+      ".md": 1
+    }
+  },
+  "docs/customer-validation-messages.md": {
+    "files": 1,
+    "bytes": 4801,
+    "extensions": {
+      ".md": 1
+    }
+  },
+  "docs/explicit-login-eligibility-verification.md": {
+    "files": 1,
+    "bytes": 9803,
+    "extensions": {
+      ".md": 1
+    }
+  },
+  "docs/footer-design-preview.md": {
+    "files": 1,
+    "bytes": 4020,
+    "extensions": {
+      ".md": 1
+    }
+  },
+  "docs/footer-implementation-verification.md": {
+    "files": 1,
+    "bytes": 7347,
+    "extensions": {
+      ".md": 1
+    }
+  },
+  "docs/homepage-focused-refinement.md": {
+    "files": 1,
+    "bytes": 9558,
+    "extensions": {
+      ".md": 1
+    }
+  },
+  "docs/how-to-earn-integration-verification.md": {
+    "files": 1,
+    "bytes": 5813,
+    "extensions": {
+      ".md": 1
+    }
+  },
+  "docs/how-to-earn-visual-preview.md": {
+    "files": 1,
+    "bytes": 3653,
+    "extensions": {
+      ".md": 1
+    }
+  },
+  "docs/identity-validation-audit.md": {
+    "files": 1,
+    "bytes": 4158,
+    "extensions": {
+      ".md": 1
+    }
+  },
+  "docs/identity-validation-verification.md": {
+    "files": 1,
+    "bytes": 18325,
+    "extensions": {
+      ".md": 1
+    }
+  },
+  "docs/login-validation-verification.md": {
+    "files": 1,
+    "bytes": 12591,
+    "extensions": {
+      ".md": 1
+    }
+  },
+  "docs/otp-verification-day6.md": {
+    "files": 1,
+    "bytes": 10581,
+    "extensions": {
+      ".md": 1
+    }
+  },
+  "docs/phase-1": {
+    "files": 8,
+    "bytes": 113553,
+    "extensions": {
+      ".md": 8
+    }
+  },
+  "docs/premium-authentication-verification.md": {
+    "files": 1,
+    "bytes": 8426,
+    "extensions": {
+      ".md": 1
+    }
+  },
+  "docs/registration-page-verification.md": {
+    "files": 1,
+    "bytes": 3779,
+    "extensions": {
+      ".md": 1
+    }
+  },
+  "frontend/.env": {
+    "files": 1,
+    "bytes": 162,
+    "extensions": {
+      "": 1
+    }
+  },
+  "frontend/.env.example": {
+    "files": 1,
+    "bytes": 323,
+    "extensions": {
+      ".example": 1
+    }
+  },
+  "frontend/.gitignore": {
+    "files": 1,
+    "bytes": 253,
+    "extensions": {
+      "": 1
+    }
+  },
+  "frontend/.oxlintrc.json": {
+    "files": 1,
+    "bytes": 231,
+    "extensions": {
+      ".json": 1
+    }
+  },
+  "frontend/README.md": {
+    "files": 1,
+    "bytes": 1467,
+    "extensions": {
+      ".md": 1
+    }
+  },
+  "frontend/design-references": {
+    "files": 1,
+    "bytes": 1710218,
+    "extensions": {
+      ".png": 1
+    }
+  },
+  "frontend/dist": {
+    "files": 29,
+    "bytes": 1510705,
+    "extensions": {
+      ".svg": 2,
+      ".html": 1,
+      ".txt": 2,
+      ".webp": 6,
+      ".css": 7,
+      ".js": 11
+    }
+  },
+  "frontend/index.html": {
+    "files": 1,
+    "bytes": 665,
+    "extensions": {
+      ".html": 1
+    }
+  },
+  "frontend/node_modules": {
+    "files": 7430,
+    "bytes": 161540589,
+    "extensions": {
+      ".json": 149,
+      "": 113,
+      ".cmd": 7,
+      ".ps1": 14,
+      ".js": 908,
+      ".map": 2700,
+      ".md": 250,
+      ".mjs": 2545,
+      ".ts": 485,
+      ".cts": 35,
+      ".mts": 93,
+      ".node": 4,
+      ".tsbuildinfo": 6,
+      ".txt": 14,
+      ".html": 18,
+      ".ico": 1,
+      ".png": 4,
+      ".cjs": 26,
+      ".wasm": 2,
+      ".yml": 13,
+      ".lock": 1,
+      ".flow": 4,
+      ".sh": 10,
+      ".license": 3,
+      ".svg": 7,
+      ".css": 14,
+      ".ttf": 3,
+      ".webmanifest": 1
+    }
+  },
+  "frontend/package-lock.json": {
+    "files": 1,
+    "bytes": 81395,
+    "extensions": {
+      ".json": 1
+    }
+  },
+  "frontend/package.json": {
+    "files": 1,
+    "bytes": 814,
+    "extensions": {
+      ".json": 1
+    }
+  },
+  "frontend/public": {
+    "files": 4,
+    "bytes": 8710,
+    "extensions": {
+      ".svg": 2,
+      ".txt": 2
+    }
+  },
+  "frontend/qa": {
+    "files": 616,
+    "bytes": 109803221,
+    "extensions": {
+      ".png": 389,
+      ".cjs": 70,
+      ".html": 9,
+      ".json": 75,
+      ".md": 20,
+      ".mjs": 5,
+      ".txt": 1,
+      ".jpg": 4,
+      ".webm": 14,
+      ".log": 23,
+      ".py": 2,
+      ".svg": 4
+    }
+  },
+  "frontend/screenshots": {
+    "files": 21,
+    "bytes": 1916894,
+    "extensions": {
+      ".png": 21
+    }
+  },
+  "frontend/scripts": {
+    "files": 1,
+    "bytes": 9646,
+    "extensions": {
+      ".js": 1
+    }
+  },
+  "frontend/src": {
+    "files": 172,
+    "bytes": 9937706,
+    "extensions": {
+      ".css": 59,
+      ".jsx": 73,
+      ".webp": 6,
+      ".png": 7,
+      ".svg": 10,
+      ".js": 16,
+      ".mjs": 1
+    }
+  },
+  "frontend/vite.config.js": {
+    "files": 1,
+    "bytes": 220,
+    "extensions": {
+      ".js": 1
+    }
+  },
+  "root files": {
+    "files": 8,
+    "bytes": 31273,
+    "extensions": {
+      ".example": 1,
+      "": 2,
+      ".md": 5
+    }
+  }
+}

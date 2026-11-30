@@ -1,0 +1,846 @@
+{
+  "notice": "Heuristic candidate findings only. No secret values or excerpts. Not a certification that files are secret-free.",
+  "textFilesScanned": 566,
+  "findings": [
+    {
+      "path": "frontend/qa/about-before.cjs",
+      "line": 1,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/about-before.cjs",
+      "line": 3,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/about-capture.cjs",
+      "line": 1,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/about-capture.cjs",
+      "line": 4,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/about-check.cjs",
+      "line": 1,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/about-check.cjs",
+      "line": 6,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/about-complete-check.cjs",
+      "line": 1,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/about-complete-check.cjs",
+      "line": 5,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/about-spacing-capture.cjs",
+      "line": 1,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/about-spacing-capture.cjs",
+      "line": 2,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/about-spacing-check.cjs",
+      "line": 1,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/about-spacing-check.cjs",
+      "line": 2,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/affiliate-journey-check.cjs",
+      "line": 1,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/affiliate-journey-check.cjs",
+      "line": 2,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/auth-login-cooldown-check.cjs",
+      "line": 8,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/auth-login-live.cjs",
+      "line": 33,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/calculator-check.cjs",
+      "line": 5,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/clarity-check.cjs",
+      "line": 1,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/clarity-check.cjs",
+      "line": 2,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/commerce-3d-additional-check.cjs",
+      "line": 1,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/commerce-3d-additional-check.cjs",
+      "line": 2,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/commerce-3d-check.cjs",
+      "line": 1,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/commerce-3d-check.cjs",
+      "line": 2,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/difference-anchor-debug.cjs",
+      "line": 1,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/difference-baseline.cjs",
+      "line": 1,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/difference-capture.cjs",
+      "line": 1,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/difference-check.cjs",
+      "line": 1,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/difference-check.cjs",
+      "line": 2,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/difference-mobile-clearance.cjs",
+      "line": 1,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/direction-diagnose.cjs",
+      "line": 1,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/direction-fixed-check.cjs",
+      "line": 1,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/direction-fixed-check.cjs",
+      "line": 2,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/direction-image-check.cjs",
+      "line": 1,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/direction-narrow-capture.cjs",
+      "line": 1,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/earn-integration-check.cjs",
+      "line": 2,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/earn-integration-performance.cjs",
+      "line": 2,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/earn-integration-record.cjs",
+      "line": 2,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/ecosystem-check.cjs",
+      "line": 1,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/ecosystem-check.cjs",
+      "line": 7,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/ecosystem-static.cjs",
+      "line": 1,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/final-cta-check.cjs",
+      "line": 1,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/final-cta-check.cjs",
+      "line": 2,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/final-cta-clearance.cjs",
+      "line": 1,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/final-cta-first.cjs",
+      "line": 1,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/footer-additional.cjs",
+      "line": 2,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/footer-check.cjs",
+      "line": 2,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/footer-preview-check.cjs",
+      "line": 2,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/hero-refinement-check.cjs",
+      "line": 1,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/hero-refinement-check.cjs",
+      "line": 5,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/home-motion-check.cjs",
+      "line": 2,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/home-refinement-baseline.cjs",
+      "line": 2,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/home-refinement-check.cjs",
+      "line": 2,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/how-clarity-check.cjs",
+      "line": 1,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/how-clarity-check.cjs",
+      "line": 5,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/how-clarity-stability.cjs",
+      "line": 1,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/how-clarity-stability.cjs",
+      "line": 3,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/how-it-works-check.cjs",
+      "line": 1,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/how-it-works-check.cjs",
+      "line": 4,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/how-process-refinement.cjs",
+      "line": 1,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/how-process-refinement.cjs",
+      "line": 3,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/how-to-earn-check.cjs",
+      "line": 1,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/how-to-earn-check.cjs",
+      "line": 4,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/identity-validation-check.cjs",
+      "line": 8,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/journey-baseline.cjs",
+      "line": 1,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/journey-diagnose.cjs",
+      "line": 1,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/journey-navigation-check.cjs",
+      "line": 1,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/journey-static.cjs",
+      "line": 1,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/login-validation-check.cjs",
+      "line": 8,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/membership-benefits-check.cjs",
+      "line": 1,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/membership-benefits-check.cjs",
+      "line": 4,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/mission-debug.cjs",
+      "line": 1,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/mission-vision-check.cjs",
+      "line": 1,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/mission-vision-check.cjs",
+      "line": 3,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/mission-vision-static.cjs",
+      "line": 1,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/mission-vision-static.cjs",
+      "line": 2,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/otp-live-check.cjs",
+      "line": 1,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/otp-live-check.cjs",
+      "line": 7,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/otp-ui-check.cjs",
+      "line": 1,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/otp-ui-check.cjs",
+      "line": 8,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/people-check.cjs",
+      "line": 1,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/people-check.cjs",
+      "line": 2,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/premium-baseline.cjs",
+      "line": 2,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/premium-check.cjs",
+      "line": 2,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/registration-check.cjs",
+      "line": 1,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/registration-check.cjs",
+      "line": 3,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/registration-live-check.cjs",
+      "line": 2,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/registration-live-check.cjs",
+      "line": 7,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/trust-check.cjs",
+      "line": 1,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/trust-check.cjs",
+      "line": 2,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/unified-additional-check.cjs",
+      "line": 1,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/unified-additional-check.cjs",
+      "line": 2,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/unified-check.cjs",
+      "line": 1,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/unified-check.cjs",
+      "line": 5,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/unified-scroll-debug.cjs",
+      "line": 1,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/unified-scroll-debug.cjs",
+      "line": 3,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/who-we-are-check.cjs",
+      "line": 1,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/who-we-are-check.cjs",
+      "line": 2,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/why-we-exist-check.cjs",
+      "line": 1,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/why-we-exist-check.cjs",
+      "line": 2,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/about-spacing/AUDIT-REPORT.md",
+      "line": 22,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/about-spacing/AUDIT-REPORT.md",
+      "line": 23,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/about-spacing/AUDIT-REPORT.md",
+      "line": 24,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/about-spacing/AUDIT-REPORT.md",
+      "line": 25,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/about-spacing/AUDIT-REPORT.md",
+      "line": 26,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/about-spacing/AUDIT-REPORT.md",
+      "line": 27,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/about-spacing/AUDIT-REPORT.md",
+      "line": 28,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/about-spacing/AUDIT-REPORT.md",
+      "line": 29,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/about-spacing/AUDIT-REPORT.md",
+      "line": 30,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/about-spacing/AUDIT-REPORT.md",
+      "line": 31,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/about-spacing/AUDIT-REPORT.md",
+      "line": 32,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/about-spacing/AUDIT-REPORT.md",
+      "line": 33,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/about-spacing/AUDIT-REPORT.md",
+      "line": 34,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/about-spacing/AUDIT-REPORT.md",
+      "line": 35,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/about-spacing/AUDIT-REPORT.md",
+      "line": 36,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/about-spacing/AUDIT-REPORT.md",
+      "line": 37,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/about-spacing/AUDIT-REPORT.md",
+      "line": 38,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/about-spacing/AUDIT-REPORT.md",
+      "line": 39,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/about-spacing/AUDIT-REPORT.md",
+      "line": 72,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/about-spacing/AUDIT-REPORT.md",
+      "line": 73,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/about-spacing/AUDIT-REPORT.md",
+      "line": 74,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/about-spacing/AUDIT-REPORT.md",
+      "line": 75,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/about-spacing/AUDIT-REPORT.md",
+      "line": 76,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/about-spacing/AUDIT-REPORT.md",
+      "line": 77,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/about-spacing/AUDIT-REPORT.md",
+      "line": 78,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/about-spacing/AUDIT-REPORT.md",
+      "line": 79,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/about-spacing/AUDIT-REPORT.md",
+      "line": 80,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/about-spacing/AUDIT-REPORT.md",
+      "line": 81,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/about-spacing/AUDIT-REPORT.md",
+      "line": 82,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/about-spacing/AUDIT-REPORT.md",
+      "line": 83,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/about-spacing/AUDIT-REPORT.md",
+      "line": 84,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/about-spacing/AUDIT-REPORT.md",
+      "line": 85,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/about-spacing/AUDIT-REPORT.md",
+      "line": 86,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/about-spacing/AUDIT-REPORT.md",
+      "line": 87,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/about-spacing/AUDIT-REPORT.md",
+      "line": 89,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/qa/earn-visual-preview/check.cjs",
+      "line": 2,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "backend/src/test/java/com/zaylope/registration/admin/AdminSessionServiceTest.java",
+      "line": 52,
+      "category": "literal_password_assignment"
+    },
+    {
+      "path": "backend/src/test/java/com/zaylope/registration/affiliate/MembershipActivationMySqlIntegrationTest.java",
+      "line": 50,
+      "category": "literal_password_assignment"
+    },
+    {
+      "path": "backend/src/test/java/com/zaylope/registration/affiliate/MembershipActivationMySqlIntegrationTest.java",
+      "line": 51,
+      "category": "literal_password_assignment"
+    },
+    {
+      "path": "backend/src/main/resources/db/migration/V12__harden_auth_identity_verification_and_sessions.sql",
+      "line": 133,
+      "category": "destructive_test_database_statement"
+    },
+    {
+      "path": "backend/src/main/resources/db/migration/V12__harden_auth_identity_verification_and_sessions.sql",
+      "line": 185,
+      "category": "destructive_test_database_statement"
+    },
+    {
+      "path": "backend/src/main/java/com/zaylope/registration/auth/ApplicantOnboardingSessionRepository.java",
+      "line": 21,
+      "category": "destructive_test_database_statement"
+    },
+    {
+      "path": "backend/src/main/java/com/zaylope/registration/session/ApplicantAccessSessionRepository.java",
+      "line": 40,
+      "category": "destructive_test_database_statement"
+    },
+    {
+      "path": "docs/codex-ecc-workflow.md",
+      "line": 11,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "docs/codex-ecc-workflow.md",
+      "line": 48,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "docs/codex-ecc-workflow.md",
+      "line": 49,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "docs/codex-ecc-workflow.md",
+      "line": 60,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "docs/codex-ecc-workflow.md",
+      "line": 61,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "docs/identity-validation-verification.md",
+      "line": 7,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "docs/identity-validation-verification.md",
+      "line": 67,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "docs/identity-validation-verification.md",
+      "line": 131,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "docs/identity-validation-verification.md",
+      "line": 137,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "docs/identity-validation-verification.md",
+      "line": 138,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "docs/identity-validation-verification.md",
+      "line": 139,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "docs/identity-validation-verification.md",
+      "line": 140,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "docs/login-validation-verification.md",
+      "line": 112,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "docs/login-validation-verification.md",
+      "line": 113,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "docs/login-validation-verification.md",
+      "line": 114,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "docs/login-validation-verification.md",
+      "line": 115,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "docs/login-validation-verification.md",
+      "line": 116,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "docs/otp-verification-day6.md",
+      "line": 73,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "docs/otp-verification-day6.md",
+      "line": 85,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "docs/otp-verification-day6.md",
+      "line": 93,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "docs/otp-verification-day6.md",
+      "line": 96,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "docs/otp-verification-day6.md",
+      "line": 103,
+      "category": "absolute_local_path"
+    },
+    {
+      "path": "frontend/.env",
+      "category": "local_environment_file",
+      "keys": [
+        "VITE_API_BASE_URL",
+        "VITE_GOOGLE_CLIENT_ID",
+        "VITE_ZAYLO_SHOP_URL"
+      ]
+    },
+    {
+      "path": "backend/src/test/java/com/zaylope/registration/affiliate/MembershipActivationMySqlIntegrationTest.java",
+      "line": 73,
+      "category": "isolated_schema_reset_requires_explicit_fixture"
+    },
+    {
+      "path": "backend/src/test/java/com/zaylope/registration/auth/AuthMySqlIntegrationTest.java",
+      "line": 85,
+      "category": "isolated_schema_reset_requires_explicit_fixture"
+    }
+  ],
+  "sensitiveGeneratedLogSummary": []
+}

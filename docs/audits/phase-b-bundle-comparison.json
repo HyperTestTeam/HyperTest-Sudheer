@@ -1,0 +1,30 @@
+{
+  "scope": "Credential lazy JS chunks; existing Phase 5 credential-preview vs current credential-preview. Not a runtime benchmark.",
+  "chunks": [
+    {
+      "component": "Login",
+      "beforeGzipBytes": 7506,
+      "afterGzipBytes": 7511
+    },
+    {
+      "component": "PasswordFields",
+      "beforeGzipBytes": 1162,
+      "afterGzipBytes": 1024
+    },
+    {
+      "component": "CreatePassword",
+      "beforeGzipBytes": 2698,
+      "afterGzipBytes": 2238
+    },
+    {
+      "component": "PasswordUpdatePage",
+      "beforeGzipBytes": 2432,
+      "afterGzipBytes": 2320
+    },
+    {
+      "component": "AuthLayout",
+      "beforeGzipBytes": 14250,
+      "afterGzipBytes": 14274
+    }
+  ]
+}
