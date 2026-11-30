@@ -1,7 +1,8 @@
 /* ==========================================================================
    ZayloPe Reusable Animated Form Controls
-   52px inputs & primary CTAs, 12px radius, fixed status slot (0px CLS),
-   180ms focus, 350ms left-to-right green validation sweep, 200ms badge reveals.
+   48px inputs & primary CTAs, 12px radius, fixed status slot (0px CLS),
+   180ms focus, transient typing pencil cue, and error feedback. Format-only
+   validity intentionally has no green success treatment.
    ========================================================================== */
 
 .zp-form-field {
@@ -24,6 +25,20 @@
   letter-spacing: -0.01em;
 }
 
+.zp-field-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.zp-field-label-action {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+}
+
 .zp-required-star {
   color: var(--zp-error);
   font-weight: 700;
@@ -35,8 +50,8 @@
   position: relative;
   display: flex;
   align-items: center;
-  min-height: var(--zp-input-height, 52px);
-  height: var(--zp-input-height, 52px);
+  min-height: var(--zp-input-height, 48px);
+  height: var(--zp-input-height, 48px);
   border: 1.5px solid var(--zp-control-border);
   border-radius: var(--zp-control-radius, 12px);
   background: var(--zp-surface);
@@ -59,11 +74,11 @@
 }
 
 .zp-form-field.is-valid .zp-input-wrapper {
-  border-color: var(--zp-valid-border);
+  border-color: var(--zp-control-border);
 }
 
 .zp-form-field.is-valid.is-focused .zp-input-wrapper {
-  border-color: var(--zp-valid-badge);
+  border-color: var(--zp-emerald);
   box-shadow: var(--zp-focus-ring);
 }
 
@@ -84,7 +99,7 @@
   border-color: var(--zp-btn-disabled-border);
 }
 
-/* Soft green validated background (#E6FBE0) + 350ms L->R->R sweep (behind text) */
+/* Kept neutral: format validity alone does not show success styling. */
 .zp-input-valid-fill {
   position: absolute;
   inset: 0;
@@ -96,7 +111,7 @@
 }
 
 .zp-form-field.is-valid .zp-input-valid-fill {
-  opacity: 1;
+  opacity: 0;
 }
 
 .zp-input-sweep {
@@ -114,7 +129,7 @@
 }
 
 .zp-form-field.is-valid .zp-input-sweep {
-  animation: zp-valid-sweep var(--zp-dur-sweep, 350ms) var(--zp-ease) forwards;
+  animation: none;
 }
 
 @keyframes zp-valid-sweep {
@@ -161,7 +176,7 @@
 }
 
 .zp-form-field.is-valid .zp-input-leading-icon {
-  color: var(--zp-valid-badge);
+  color: var(--zp-muted);
 }
 
 .zp-form-field.has-error .zp-input-leading-icon {
@@ -277,11 +292,6 @@
   color: var(--zp-emerald);
 }
 
-.zp-dot-valid {
-  background: var(--zp-valid-badge);
-  color: #ffffff;
-  transition-delay: 90ms;
-}
 
 .zp-dot-error {
   background: var(--zp-error-border);
@@ -476,7 +486,7 @@
 }
 
 /* ==========================================================================
-   Buttons (52px height, 12px radius, 150ms hover, 100ms active press)
+   Buttons (48px height, 12px radius, 150ms hover, 100ms active press)
    ========================================================================== */
 .zp-primary-button {
   display: inline-flex;
@@ -484,7 +494,7 @@
   justify-content: center;
   gap: 10px;
   width: 100%;
-  min-height: var(--zp-btn-height, 52px);
+  min-height: var(--zp-btn-height, 48px);
   padding: 12px 24px;
   border-radius: var(--zp-control-radius, 12px);
   border: 1.5px solid var(--zp-forest);
@@ -531,7 +541,7 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: var(--zp-btn-height, 52px);
+  min-height: var(--zp-btn-height, 48px);
   padding: 12px 20px;
   border-radius: var(--zp-control-radius, 12px);
   border: 1.5px solid var(--zp-btn-secondary-border);
@@ -649,4 +659,45 @@
 
 .zp-consent-link:hover {
   color: var(--zp-forest);
+}
+
+.zp-indian-mobile-input-wrapper {
+  height: 48px;
+  min-height: 48px;
+  border-radius: 9px;
+}
+
+.zp-input-wrapper.zp-indian-mobile-input-wrapper .zp-input-prefix {
+  flex: 0 0 84px;
+  width: 84px;
+  justify-content: center;
+  padding: 0 6px;
+  background: var(--zp-surface-subtle);
+}
+
+.zp-indian-mobile-prefix-content {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.zp-indian-flag {
+  display: block;
+  flex: 0 0 24px;
+  width: 24px;
+  height: 16px;
+  object-fit: cover;
+  border-radius: 1px;
+}
+
+.zp-input-wrapper.zp-indian-mobile-input-wrapper .zp-field-input {
+  min-width: 0;
+  padding: 8px 0 8px 2px;
+  font-size: 16px;
+}
+
+.zp-indian-mobile-input-wrapper .zp-input-status-slot {
+  display: none;
 }

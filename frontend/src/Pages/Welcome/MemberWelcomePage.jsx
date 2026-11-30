@@ -3,17 +3,18 @@ import { AuthSuccess } from '../../Components/Auth/AuthComponents';
 import React, { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
-  CreditCard,
-  Home,
+  ArrowRight,
+  Check,
+  Download,
   Info,
-  LogOut,
-  Receipt,
   Sparkles,
+  User,
 } from 'lucide-react';
 import API from '../../Services/api';
 import AuthLayout from '../../Components/Auth/AuthLayout';
 import { AuthButton, AuthError, LoadingState } from '../../Components/Auth/AuthComponents';
 import { resolvePostAuthRoute } from '../../utils/authRedirect';
+import { downloadReceiptPdf } from '../../utils/receiptPdf';
 import './MemberWelcomePage.css';
 
 function formatActivationDate(isoString) {
@@ -38,8 +39,10 @@ export default function MemberWelcomePage() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [membership, setMembership] = useState(null);
-  const [showDetails, setShowDetails] = useState(false);
-  const [showReceipt, setShowReceipt] = useState(false);
+  const [showAccount, setShowAccount] = useState(false);
+  const [isDownloadingReceipt, setIsDownloadingReceipt] = useState(false);
+  const [receiptDownloaded, setReceiptDownloaded] = useState(false);
+  const [receiptError, setReceiptError] = useState('');
   const [copiedId, setCopiedId] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
@@ -190,14 +193,28 @@ export default function MemberWelcomePage() {
 
   const displayName = membership?.applicantName?.trim() || 'Member';
   const formattedDate = formatActivationDate(membership?.activatedAt);
-  const amountRupees = membership?.amountPaise ? Math.round(membership.amountPaise / 100) : 599;
-  const currency = membership?.currency || 'INR';
   const referralUrl =
     membership?.referralUrl ||
     (membership?.referralCode
       ? `${window.location.origin}/register?ref=${membership.referralCode}`
       : '');
   const hasReceiptData = Boolean(membership?.paymentId || membership?.orderId);
+
+  const handleDownloadReceipt = async () => {
+    if (!hasReceiptData || isDownloadingReceipt) return;
+    setIsDownloadingReceipt(true);
+    setReceiptError('');
+    setReceiptDownloaded(false);
+    try {
+      await downloadReceiptPdf(membership);
+      setReceiptDownloaded(true);
+      setTimeout(() => setReceiptDownloaded(false), 3000);
+    } catch (err) {
+      setReceiptError(err?.message || 'Unable to download receipt PDF. Please try again.');
+    } finally {
+      setIsDownloadingReceipt(false);
+    }
+  };
 
   return (
     <AuthLayout cardSize="status" showBrandLogo={true}>
@@ -232,96 +249,80 @@ export default function MemberWelcomePage() {
           </div>
 
           {/* Premium Forest-Green Membership Card */}
-          <DigitalMembershipCard membership={membership} displayName={displayName} formattedDate={formattedDate} copiedId={copiedId} handleCopyAffiliateId={handleCopyAffiliateId} />
+          <DigitalMembershipCard
+            membership={membership}
+            displayName={displayName}
+            formattedDate={formattedDate}
+            copiedId={copiedId}
+            handleCopyAffiliateId={handleCopyAffiliateId}
+          />
 
-          {/* Honest Future Dashboard Notice (No Fake Metrics) */}
-          <div className="zp-welcome-dashboard-note" role="note">
-            <Info size={18} strokeWidth={2} className="zp-welcome-note-icon" aria-hidden="true" />
-            <div>
-              <strong>Affiliate dashboard launching soon</strong>
-              <p>
-                Partner earnings, campaign links, and payout tracking will appear here once the full
-                affiliate portal goes live. Your permanent Affiliate ID is safely active.
-              </p>
-            </div>
-          </div>
+          {/* Full-width Primary CTA */}
+          <Link to="/affiliate" className="zp-welcome-primary-cta">
+            <span>Go to affiliate dashboard</span>
+            <ArrowRight size={18} strokeWidth={2.2} aria-hidden="true" />
+          </Link>
 
-          {/* Quick Secondary Panels */}
-          <div className="zp-welcome-toggle-row">
+          {/* Two Equal Secondary Action Cards */}
+          <div className="zp-welcome-secondary-grid">
             <button
               type="button"
-              className="zp-welcome-toggle-btn"
-              aria-expanded={showDetails}
-              onClick={() => setShowDetails((prev) => !prev)}
+              className={`zp-welcome-secondary-card ${receiptDownloaded ? 'is-success' : ''}`}
+              onClick={handleDownloadReceipt}
+              disabled={!hasReceiptData || isDownloadingReceipt}
+              aria-busy={isDownloadingReceipt}
+              title={!hasReceiptData ? 'Verified payment receipt is not yet available' : undefined}
             >
-              <CreditCard size={16} strokeWidth={2} aria-hidden="true" />
-              <span>{showDetails ? 'Hide membership details' : 'Membership details'}</span>
+              {receiptDownloaded ? (
+                <Check size={18} strokeWidth={2.2} aria-hidden="true" />
+              ) : (
+                <Download size={18} strokeWidth={2} aria-hidden="true" />
+              )}
+              <span>
+                {isDownloadingReceipt
+                  ? 'Preparing PDF…'
+                  : receiptDownloaded
+                    ? 'Receipt Downloaded'
+                    : hasReceiptData
+                      ? 'Download Receipt'
+                      : 'Receipt Pending'}
+              </span>
             </button>
 
-            {hasReceiptData && (
-              <button
-                type="button"
-                className="zp-welcome-toggle-btn"
-                aria-expanded={showReceipt}
-                onClick={() => setShowReceipt((prev) => !prev)}
-              >
-                <Receipt size={16} strokeWidth={2} aria-hidden="true" />
-                <span>{showReceipt ? 'Hide payment receipt' : 'Payment receipt'}</span>
-              </button>
-            )}
+            <button
+              type="button"
+              className={`zp-welcome-secondary-card ${showAccount ? 'is-active' : ''}`}
+              aria-expanded={showAccount}
+              aria-controls="account-overview"
+              onClick={() => setShowAccount((prev) => !prev)}
+            >
+              <User size={18} strokeWidth={2} aria-hidden="true" />
+              <span>My Account</span>
+            </button>
           </div>
 
-          {showDetails && (
-            <AccountOverview membership={membership} referralUrl={referralUrl} copiedLink={copiedLink} handleCopyReferralLink={handleCopyReferralLink} />
-          )}
-
-          {showReceipt && hasReceiptData && (
-            <div className="zp-welcome-drawer" data-testid="welcome-payment-receipt">
-              <div className="zp-welcome-drawer-row">
-                <span>Receipt Status</span>
-                <strong>Verified &amp; Captured</strong>
-              </div>
-              {membership.orderId && (
-                <div className="zp-welcome-drawer-row">
-                  <span>Order Reference</span>
-                  <code className="zp-welcome-drawer-code">{membership.orderId}</code>
-                </div>
-              )}
-              {membership.paymentId && (
-                <div className="zp-welcome-drawer-row">
-                  <span>Payment ID</span>
-                  <code className="zp-welcome-drawer-code">{membership.paymentId}</code>
-                </div>
-              )}
-              <div className="zp-welcome-drawer-row">
-                <span>Amount Paid (incl. 18% GST)</span>
-                <strong>
-                  ₹{amountRupees} {currency}
-                </strong>
-              </div>
+          {receiptError && (
+            <div className="zp-welcome-inline-error" role="alert">
+              {receiptError}
             </div>
           )}
 
-          {/* Footer Navigation Actions */}
-          <button type="button" className="zp-welcome-home-btn" aria-controls="account-overview" aria-expanded={showDetails} onClick={() => setShowDetails(true)}>
-            Continue to my account
-          </button>
-          <div className="zp-welcome-actions">
-            <Link to="/" className="zp-welcome-home-btn">
-              <Home size={16} strokeWidth={2.1} aria-hidden="true" />
-              <span>Return to homepage</span>
-            </Link>
-            <AuthButton
-              type="button"
-              variant="secondary"
-              loading={loggingOut}
-              loadingLabel="Logging out…"
-              onClick={handleLogout}
-              className="zp-welcome-logout-btn"
-            >
-              <LogOut size={16} strokeWidth={2.1} aria-hidden="true" />
-              <span>Log out</span>
-            </AuthButton>
+          {showAccount && (
+            <AccountOverview
+              membership={membership}
+              referralUrl={referralUrl}
+              copiedLink={copiedLink}
+              handleCopyReferralLink={handleCopyReferralLink}
+            />
+          )}
+
+          {/* Compact Preview Availability Notice */}
+          <div className="zp-welcome-dashboard-note" role="note">
+            <Info size={16} strokeWidth={2} className="zp-welcome-note-icon" aria-hidden="true" />
+            <p>
+              <strong>Dashboard preview ready:</strong> Explore product discovery now; live catalog,
+              commissions and payouts require integration.
+            </p>
           </div>
         </div>
       ) : null}

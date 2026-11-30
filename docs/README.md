@@ -1,52 +1,36 @@
-# ZayloPe Documentation Index
+# ZayloPe documentation
 
-This is a development baseline. Historical requirements and implementation summaries coexist; see [known issues](12-project-status/known-issues.md) for actual test failures, security advisories and documentation reconciliation still required. Source contracts and migrations take precedence where summaries conflict.
+This index separates approved business decisions from behavior present in source. Implementation does not approve policy, prove production behavior, or constitute security clearance. Current formal security status: **NOT ASSESSED**; see [SECURITY.md](../SECURITY.md).
 
-## Documentation Structure
+## Numbered documentation
 
-| Folder | Purpose |
-| --- | --- |
-| [01-project/](01-project/project-overview.md) | Business overview, ZayloPe/Zaylo model, scope, and glossary |
-| [02-requirements/](02-requirements/business-requirements.md) | Business, functional, non-functional requirements, and business rules |
-| [03-architecture/](03-architecture/system-architecture.md) | System, frontend, backend architecture, and repository structure |
-| [04-modules/](04-modules/public-website.md) | Per-module implementation, workflows, APIs, and test evidence |
-| [05-database/](05-database/database-design.md) | Schema ER diagram, data dictionary, and Flyway migrations |
-| [06-api/](06-api/api-reference.md) | REST API contracts and application error codes |
-| [07-design/](07-design/design-system.md) | Design tokens, typography, components, and UX states |
-| [08-security/](08-security/security-architecture.md) | Authentication, session cookies, validation, and data protection |
-| [09-development/](09-development/local-setup.md) | Local setup, environment variables, coding standards, troubleshooting |
-| [10-testing/](10-testing/testing-guide.md) | Test suites, commands, and acceptance criteria mapping |
-| [11-deployment/](11-deployment/deployment-guide.md) | Build, packaging, deployment guide, and production checklist |
-| [12-project-status/](12-project-status/implementation-status.md) | Implementation matrix, known issues, and future roadmap |
+| Section | Contents |
+|---|---|
+| [01 — Project](01-project/project-overview.md) | [Business model](01-project/business-model.md), [glossary](01-project/glossary.md), overview, scope |
+| [02 — Requirements](02-requirements/business-requirements.md) | Business and technical requirements; [pending business decisions](02-requirements/pending-business-decisions.md) |
+| [03 — Architecture](03-architecture/system-architecture.md) | System, frontend, backend, repository structure, [feature traceability](03-architecture/feature-traceability.md) |
+| [04 — Modules](04-modules/registration.md) | Registration, OTP, authentication, [password management](04-modules/password-management.md), [applicant profile](04-modules/applicant-profile.md), [daily promotions](04-modules/daily-promotions.md), payment, and secondary modules |
+| [05 — Database](05-database/database-design.md) | Schema, [data dictionary](05-database/data-dictionary.md), and migration history |
+| [06 — API](06-api/api-reference.md) | Current controller routes and [error codes](06-api/error-codes.md) |
+| [07 — Design](07-design/design-system.md) | Design tokens and UX boundaries |
+| [08 — Security](08-security/security-architecture.md) | Security architecture and data-protection notes; not a clearance |
+| [09 — Development](09-development/local-setup.md) | Complete setup, [environment variable names](09-development/environment-variables.md), standards, troubleshooting |
+| [10 — Testing](10-testing/testing-guide.md) | Test commands, limitations, and acceptance criteria |
+| [11 — Deployment](11-deployment/deployment-guide.md) | [CI/CD handover](11-deployment/ci-cd-handover.md), [deployment runbook](11-deployment/deployment-runbook.md), production checklist |
+| [12 — Project status](12-project-status/implementation-status.md) | Implementation status, known issues, roadmap |
 
-## Role-Based Reading Paths
+## Reading paths
 
-- **Management & Product**:
-  1. [Project Overview](01-project/project-overview.md)
-  2. [Business Model](01-project/business-model.md)
-  3. [Implementation Status](12-project-status/implementation-status.md)
-  4. [Future Roadmap](12-project-status/future-roadmap.md)
-- **New Developers**:
-  1. [Local Setup](09-development/local-setup.md)
-  2. [System Architecture](03-architecture/system-architecture.md)
-  3. [Repository Structure](03-architecture/repository-structure.md)
-  4. [Coding Standards](09-development/coding-standards.md)
-- **Frontend Developers**:
-  1. [Frontend Architecture](03-architecture/frontend-architecture.md)
-  2. [Design System](07-design/design-system.md)
-  3. [User Experience](07-design/user-experience.md)
-  4. [API Reference](06-api/api-reference.md)
-- **Backend Developers**:
-  1. [Backend Architecture](03-architecture/backend-architecture.md)
-  2. [Database Design](05-database/database-design.md)
-  3. [Security Architecture](08-security/security-architecture.md)
-  4. [API Reference](06-api/api-reference.md)
-- **QA Engineers**:
-  1. [Testing Guide](10-testing/testing-guide.md)
-  2. [Acceptance Criteria](10-testing/acceptance-criteria.md)
-  3. [Known Issues](12-project-status/known-issues.md)
-- **Deployment Engineers**:
-  1. [Deployment Guide](11-deployment/deployment-guide.md)
-  2. [Environment Variables](09-development/environment-variables.md)
-  3. [Production Checklist](11-deployment/production-checklist.md)
-  4. [Data Protection](08-security/data-protection.md)
+- **New developer:** [local setup](09-development/local-setup.md) → [repository structure](03-architecture/repository-structure.md) → [system architecture](03-architecture/system-architecture.md) → [contributing](../CONTRIBUTING.md).
+- **Product/management:** [project overview](01-project/project-overview.md) → [pending decisions](02-requirements/pending-business-decisions.md) → [implementation status](12-project-status/implementation-status.md).
+- **API/database developer:** [API reference](06-api/api-reference.md) → [database design](05-database/database-design.md) → [migrations](05-database/database-migrations.md).
+- **QA:** [testing guide](10-testing/testing-guide.md) → [acceptance criteria](10-testing/acceptance-criteria.md) → [known issues](12-project-status/known-issues.md).
+- **Deployment owner:** [CI/CD handover](11-deployment/ci-cd-handover.md) → [deployment runbook](11-deployment/deployment-runbook.md) → [environment variables](09-development/environment-variables.md).
+
+## Authority and history
+
+For implemented API behavior, use the backend controllers and tests; for schema, use the ordered Flyway files under `backend/src/main/resources/db/migration/`. Business policy remains pending where identified in the decision register. The numbered 01–12 set is the current documentation structure; parallel legacy folders such as `api/`, `database/`, `deployment/`, `design/`, `requirements/`, and `testing/` are retained but are not the canonical current references. Historical files under [`phase-1/`](phase-1/) are retained as historical inputs and must not be interpreted as current approval.
+
+Generated and working artifacts under `audits/`, `previews/`, and `architecture/` are not authoritative product or deployment documentation. Review each artifact's purpose, data sensitivity, and reproducibility before any separate repository-hygiene decision; this documentation task did not delete or relocate them. Deployment changes on the incoming company branch have not yet been integrated; production hosting details remain unverified.
+
+Top-level references: [README](../README.md), [PRODUCT](../PRODUCT.md), [DESIGN](../DESIGN.md), [CHANGELOG](../CHANGELOG.md), [SECURITY](../SECURITY.md), and [CONTRIBUTING](../CONTRIBUTING.md).

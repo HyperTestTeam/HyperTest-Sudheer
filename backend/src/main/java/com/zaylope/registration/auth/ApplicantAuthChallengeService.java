@@ -50,6 +50,65 @@ public class ApplicantAuthChallengeService {
 	private final ApplicantSessionService sessionService;
 	private final Clock clock;
 	private final SecureRandom secureRandom = new SecureRandom();
+    private com.zaylope.registration.credentials.PasswordLoginIdentity passwordIdentity;
+    private com.zaylope.registration.credentials.ApplicantPasswordCredentialRepository passwordCredentials;
+    private com.zaylope.registration.credentials.PasswordLoginAbuseGuard passwordAbuse;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public void configurePasswordRecovery(com.zaylope.registration.credentials.PasswordLoginIdentity identity,
+            com.zaylope.registration.credentials.ApplicantPasswordCredentialRepository credentials,
+            com.zaylope.registration.credentials.PasswordLoginAbuseGuard abuse) {
+        passwordIdentity=identity; passwordCredentials=credentials; passwordAbuse=abuse;
+    }
+
+    @Transactional
+    public LoginOtpRequestResult requestPasswordResetOtp(String rawIdentifier) {
+        String identifier=passwordIdentity.normalize(rawIdentifier);
+        if(identifier==null) throw new InvalidAuthChallengeException();
+        boolean email=identifier.contains("@");
+        // Channel capability is independent of account existence. Development sinks cannot promise recovery delivery.
+        boolean developmentCapture = email
+            ? emailDelivery instanceof com.zaylope.registration.verification.DevelopmentOtpDelivery emailDev && emailDev.isConsoleDisplayEnabled()
+            : mobileDelivery instanceof com.zaylope.registration.verification.DevelopmentOtpDelivery mobileDev && mobileDev.isConsoleDisplayEnabled();
+        if(!properties.hasOtpHashKey() || (email ? !properties.emailEnabled() || emailDelivery.isMock() && !developmentCapture
+                : !properties.mobileEnabled() || mobileDelivery.isMock() && !developmentCapture)) throw new VerificationDeliveryUnavailableException();
+        var channel=email?ApplicantVerificationChannel.EMAIL:ApplicantVerificationChannel.MOBILE;
+        abuseGuard.check(0,channel,identifier,clientIp(),true);
+        Instant now=clock.instant();
+        var resolved=passwordIdentity.resolve(identifier);
+        if(resolved.isEmpty()) return genericDispatchResponse(UUID.randomUUID().toString(),now);
+        var applicant=applicantRepository.findByIdForUpdate(resolved.get().getApplicantId()).orElseThrow(InvalidAuthChallengeException::new);
+        if(!passwordIdentity.trusted(applicant,identifier)||passwordIdentity.resolve(identifier).filter(a->a.getApplicantId().equals(applicant.getApplicantId())).isEmpty()
+                ||!passwordCredentials.existsByApplicantId(applicant.getApplicantId())||isAccountRestricted(applicant))
+            return genericDispatchResponse(UUID.randomUUID().toString(),now);
+        try {
+            passwordAbuse.credentialOperation("RESET_ACCOUNT",applicant.getApplicantId(),null);
+            var challenge=issueChallenge(applicant,ApplicantAuthChallenge.Purpose.PASSWORD_RESET,channel,
+                email?applicant.getEmail():applicant.getMobileNumber(),now);
+            return genericDispatchResponse(challenge.getIssuanceId(),now,challenge.getExpiresAt(),challenge.getResendAvailableAt());
+        } catch(OtpRateLimitException | com.zaylope.registration.credentials.PasswordLoginException privateLimit) {
+            return genericDispatchResponse(UUID.randomUUID().toString(),now);
+        }
+    }
+
+    @Transactional(noRollbackFor={InvalidAuthChallengeException.class,OtpAttemptLimitExceededException.class})
+    public Applicant verifyPasswordResetOtp(String issuance,String rawIdentifier,String code) {
+        String identifier=passwordIdentity.normalize(rawIdentifier);
+        if(identifier==null||issuance==null||issuance.length()!=36||code==null||!code.matches("[0-9]{6}"))throw new InvalidAuthChallengeException();
+        var channel=identifier.contains("@")?ApplicantVerificationChannel.EMAIL:ApplicantVerificationChannel.MOBILE;
+        abuseGuard.check(0,channel,identifier,clientIp(),false);
+        long id=challengeRepository.findApplicantIdByIssuanceId(issuance).orElseThrow(InvalidAuthChallengeException::new);
+        var applicant=applicantRepository.findByIdForUpdate(id).orElseThrow(InvalidAuthChallengeException::new);
+        var challenge=challengeRepository.findByIssuanceIdForUpdate(issuance).orElseThrow(InvalidAuthChallengeException::new);
+        if(challenge.getPurpose()!=ApplicantAuthChallenge.Purpose.PASSWORD_RESET||challenge.getChannel()!=channel
+            ||!challenge.getApplicant().getApplicantId().equals(id)||!passwordIdentity.trusted(applicant,identifier)
+            ||passwordIdentity.resolve(identifier).filter(a->a.getApplicantId().equals(id)).isEmpty()
+            ||!passwordCredentials.existsByApplicantId(id)||isAccountRestricted(applicant))throw new InvalidAuthChallengeException();
+        String destination=channel==ApplicantVerificationChannel.EMAIL?applicant.getEmail():applicant.getMobileNumber();
+        if(!otpHasher.fingerprint("DESTINATION:"+channel+":"+destination).equals(challenge.getDestinationHash()))throw new InvalidAuthChallengeException();
+        validateAndConsumeChallenge(challenge,id,channel,destination,code,clock.instant());
+        return applicant; // This proof is consumed by the reset writer, never used to create a login session.
+    }
 
 	public ApplicantAuthChallengeService(
 			ApplicantRepository applicantRepository,
@@ -76,10 +135,8 @@ public class ApplicantAuthChallengeService {
 		this.abuseGuard = abuseGuard;
 		this.sessionService = sessionService;
 		this.clock = clock;
+		this.passwordIdentity = new com.zaylope.registration.credentials.PasswordLoginIdentity(applicantRepository);
 	}
-
-	@org.springframework.beans.factory.annotation.Value("${app.auth.explicit-login-outcomes:false}")
-	private boolean explicitLoginOutcomes;
 
 	public record LoginOtpRequestResult(
 			boolean accepted,
@@ -121,6 +178,29 @@ public class ApplicantAuthChallengeService {
 		return requestContactOtp(rawIdentifier, true);
 	}
 
+	@Transactional(noRollbackFor = VerificationDeliveryUnavailableException.class)
+	public LoginOtpRequestResult requestRegistrationOtp(String rawEmail, String rawMobile) {
+		String email = normalizeIdentifier(rawEmail == null ? "" : rawEmail.trim(), true);
+		String mobile = IndianMobileNumber.normalize(rawMobile);
+		if (!properties.hasOtpHashKey() || !properties.emailEnabled()) throw new VerificationDeliveryUnavailableException();
+		abuseGuard.check(0L, ApplicantVerificationChannel.EMAIL, email, clientIp(), true);
+		Instant now = clock.instant();
+		Optional<Applicant> candidate = applicantRepository.findByActiveEmailKey(email);
+		if (candidate.isEmpty()) return genericDispatchResponse(UUID.randomUUID().toString(), now);
+		Applicant applicant = applicantRepository.findByIdForUpdate(candidate.get().getApplicantId())
+				.orElseThrow(InvalidAuthChallengeException::new);
+		if (!email.equals(applicant.getEmail()) || !mobile.equals(applicant.getMobileNumber())
+				|| !applicant.isUnverifiedUncommittedDraft() || applicant.isPendingEmailExpiredAt(now)
+				|| isAccountRestricted(applicant)) return genericDispatchResponse(UUID.randomUUID().toString(), now);
+		try {
+			ApplicantAuthChallenge challenge = issueChallenge(applicant, ApplicantAuthChallenge.Purpose.REGISTRATION,
+					ApplicantVerificationChannel.EMAIL, email, now);
+			return genericDispatchResponse(challenge.getIssuanceId(), now, challenge.getExpiresAt(), challenge.getResendAvailableAt());
+		} catch (OtpRateLimitException privateAccountLimit) {
+			return genericDispatchResponse(UUID.randomUUID().toString(), now);
+		}
+	}
+
 	private LoginOtpRequestResult requestContactOtp(String rawIdentifier, boolean recovery) {
 		String trimmed = rawIdentifier == null ? "" : rawIdentifier.trim();
 		boolean isEmail = trimmed.contains("@");
@@ -130,7 +210,7 @@ public class ApplicantAuthChallengeService {
 				: ApplicantVerificationChannel.MOBILE;
 
 		// A channel-wide outage is independent of account existence: fail uniformly instead of promising a code.
-		if (!properties.hasOtpHashKey() || (isEmail ? !properties.emailEnabled() : !properties.mobileEnabled())) {
+		if (!properties.hasOtpHashKey() || (!properties.emailEnabled() && !properties.mobileEnabled())) {
 			throw new VerificationDeliveryUnavailableException();
 		}
 
@@ -139,49 +219,33 @@ public class ApplicantAuthChallengeService {
 
 		Instant now = clock.instant();
 
-		Optional<ResolvedLoginTarget> targetOpt = resolveLoginTarget(normalizedDestination, isEmail, now, recovery);
-
-		if (explicitLoginOutcomes && !recovery && targetOpt.isEmpty()) {
-            Optional<Applicant> existing = isEmail ? applicantRepository.findFirstByEmailOrderByApplicantIdDesc(normalizedDestination)
-                    : applicantRepository.findFirstByMobileNumberOrderByApplicantIdDesc(normalizedDestination);
-            existing = existing.filter(a -> matchesContact(a, normalizedDestination, isEmail));
-            return explicitResult(existing.isEmpty() ? "ACCOUNT_NOT_FOUND" : isAccountRestricted(existing.get()) ? "ACCOUNT_UNAVAILABLE" : "CONTACT_VERIFICATION_REQUIRED", now);
-        }
-        if (explicitLoginOutcomes && !recovery && targetOpt.isPresent() && isAccountRestricted(targetOpt.get().applicant())) {
-            return explicitResult("ACCOUNT_UNAVAILABLE", now);
-        }
+        Optional<ResolvedLoginTarget> targetOpt = recovery
+                ? resolveRegistrationRecoveryTarget(normalizedDestination, isEmail, now)
+                : passwordIdentity.resolve(normalizedDestination)
+                        .map(applicant -> new ResolvedLoginTarget(applicant, ApplicantAuthChallenge.Purpose.LOGIN));
         if (targetOpt.isEmpty() || isAccountRestricted(targetOpt.get().applicant())) {
-			return genericDispatchResponse(UUID.randomUUID().toString(), now);
-		}
-
-		ResolvedLoginTarget target = targetOpt.get();
-
-		ApplicantAuthChallenge challenge;
-		try {
-			challenge = issueChallenge(
-				target.applicant(),
-				target.purpose(),
-				channel,
-				challengeDestination(target.applicant(), normalizedDestination, isEmail),
-				now);
-		} catch (OtpRateLimitException privateAccountLimit) {
-			if (explicitLoginOutcomes && !recovery) return explicitResult("REQUEST_LIMITED", now);
-			// Applicant/challenge quotas must not disclose an account through public status differences.
-			return genericDispatchResponse(UUID.randomUUID().toString(), now);
-		}
-
-		if (explicitLoginOutcomes && !recovery) {
-            return new LoginOtpRequestResult(true, challenge.getIssuanceId(),
-                    Math.max(0, Duration.between(now, challenge.getResendAvailableAt()).toSeconds()),
-                    Math.max(0, Duration.between(now, challenge.getExpiresAt()).toSeconds()), now,
-                    challenge.getExpiresAt(), challenge.getResendAvailableAt(), "Enter your code when it arrives.", "CHALLENGE_INITIATED");
+            return genericDispatchResponse(UUID.randomUUID().toString(), now);
         }
-        return genericDispatchResponse(
-                challenge.getIssuanceId(),
-				now,
-				challenge.getExpiresAt(),
-				challenge.getResendAvailableAt());
-	}
+        Applicant applicant = applicantRepository.findByIdForUpdate(targetOpt.get().applicant().getApplicantId())
+                .orElseThrow(InvalidAuthChallengeException::new);
+        if (!matchesContact(applicant, normalizedDestination, isEmail)
+                || !recovery && (!passwordIdentity.trusted(applicant, normalizedDestination)
+                        || passwordIdentity.resolve(normalizedDestination)
+                                .filter(candidate -> candidate.getApplicantId().equals(applicant.getApplicantId())).isEmpty())
+                || isAccountRestricted(applicant)) {
+            return genericDispatchResponse(UUID.randomUUID().toString(), now);
+        }
+        String destination = challengeDestination(applicant, normalizedDestination, isEmail);
+        if (channel == ApplicantVerificationChannel.EMAIL ? !properties.emailEnabled() : !properties.mobileEnabled()) {
+            return genericDispatchResponse(UUID.randomUUID().toString(), now);
+        }
+        try {
+            ApplicantAuthChallenge challenge = issueChallenge(applicant, targetOpt.get().purpose(), channel, destination, now);
+            return genericDispatchResponse(challenge.getIssuanceId(), now, challenge.getExpiresAt(), challenge.getResendAvailableAt());
+        } catch (OtpRateLimitException privateAccountLimit) {
+            return genericDispatchResponse(UUID.randomUUID().toString(), now);
+        }
+    }
 
 	@Transactional(noRollbackFor = {InvalidAuthChallengeException.class, OtpAttemptLimitExceededException.class})
 	public LoginOtpVerifyResult verifyLoginOtp(
@@ -198,8 +262,19 @@ public class ApplicantAuthChallengeService {
 		return verifyContactOtp(challengeId, rawIdentifier, code, currentSessionToken, true);
 	}
 
+	@Transactional(noRollbackFor = {InvalidAuthChallengeException.class, OtpAttemptLimitExceededException.class})
+	public LoginOtpVerifyResult verifyRegistrationOtp(String challengeId, String rawEmail,
+			String code, String currentSessionToken) {
+		return verifyContactOtp(challengeId, rawEmail, code, currentSessionToken, false, true);
+	}
+
 	private LoginOtpVerifyResult verifyContactOtp(String challengeId, String rawIdentifier, String code,
 			String currentSessionToken, boolean recovery) {
+		return verifyContactOtp(challengeId, rawIdentifier, code, currentSessionToken, recovery, false);
+	}
+
+	private LoginOtpVerifyResult verifyContactOtp(String challengeId, String rawIdentifier, String code,
+			String currentSessionToken, boolean recovery, boolean registration) {
 		if (challengeId == null || challengeId.isBlank() || code == null || !code.matches("[0-9]{6}")) {
 			throw new InvalidAuthChallengeException();
 		}
@@ -217,14 +292,22 @@ public class ApplicantAuthChallengeService {
 				? ApplicantVerificationChannel.EMAIL
 				: ApplicantVerificationChannel.MOBILE;
 		abuseGuard.check(0L, channel, abuseDestination(normalizedDestination, isEmail), clientIp(), false);
-		if (recovery && channel != ApplicantVerificationChannel.EMAIL) throw new InvalidAuthChallengeException();
+		if ((recovery || registration) && channel != ApplicantVerificationChannel.EMAIL) throw new InvalidAuthChallengeException();
 
+		Long ownerId = challengeRepository.findApplicantIdByIssuanceId(challengeId.trim())
+				.orElseThrow(InvalidAuthChallengeException::new);
+		// Use applicant -> challenge lock order for issue, resend, contact changes and verification.
+		Applicant applicant = applicantRepository.findByIdForUpdate(ownerId)
+				.orElseThrow(InvalidAuthChallengeException::new);
 		ApplicantAuthChallenge challenge = challengeRepository.findByIssuanceIdForUpdate(challengeId.trim())
 				.orElseThrow(InvalidAuthChallengeException::new);
+		if (!challenge.getIssuanceId().equals(challengeId.trim())
+				|| !challenge.getApplicant().getApplicantId().equals(applicant.getApplicantId())) throw new InvalidAuthChallengeException();
 
-		if (recovery
+		if (registration ? challenge.getPurpose() != ApplicantAuthChallenge.Purpose.REGISTRATION : recovery
 				? challenge.getPurpose() != ApplicantAuthChallenge.Purpose.DRAFT_RECOVERY
 						&& challenge.getPurpose() != ApplicantAuthChallenge.Purpose.LEGACY_EMAIL_RECOVERY
+						&& challenge.getPurpose() != ApplicantAuthChallenge.Purpose.LOGIN
 				: challenge.getPurpose() != ApplicantAuthChallenge.Purpose.LOGIN) {
 			throw new InvalidAuthChallengeException();
 		}
@@ -233,8 +316,6 @@ public class ApplicantAuthChallengeService {
 			throw new InvalidAuthChallengeException();
 		}
 
-		Applicant applicant = applicantRepository.findByIdForUpdate(challenge.getApplicant().getApplicantId())
-				.orElseThrow(InvalidAuthChallengeException::new);
 		if (isAccountRestricted(applicant)) {
 			challenge.invalidate(clock.instant());
 			challengeRepository.saveAndFlush(challenge);
@@ -243,27 +324,36 @@ public class ApplicantAuthChallengeService {
 		if (!matchesContact(applicant, normalizedDestination, isEmail)) {
 			throw new InvalidAuthChallengeException();
 		}
+		if (!recovery && !registration && challenge.getPurpose() == ApplicantAuthChallenge.Purpose.LOGIN
+				&& (!passwordIdentity.trusted(applicant, normalizedDestination)
+						|| passwordIdentity.resolve(normalizedDestination)
+								.filter(candidate -> candidate.getApplicantId().equals(applicant.getApplicantId())).isEmpty())) {
+			throw new InvalidAuthChallengeException();
+		}
 
+		ApplicantVerificationChannel challengeChannel = challenge.getChannel();
 		String boundDestination = challengeDestination(applicant, normalizedDestination, isEmail);
-		String expectedDestHash = otpHasher.fingerprint("DESTINATION:" + channel + ":" + boundDestination);
+		String expectedDestHash = otpHasher.fingerprint("DESTINATION:" + challengeChannel + ":" + boundDestination);
 		if (!expectedDestHash.equals(challenge.getDestinationHash())) {
 			throw new InvalidAuthChallengeException();
 		}
 
 		Instant now = clock.instant();
-		validateAndConsumeChallenge(challenge, applicant.getApplicantId(), channel, boundDestination, code, now);
+		validateAndConsumeChallenge(challenge, applicant.getApplicantId(), challengeChannel, boundDestination, code, now);
 
 		boolean draftRecovered = false;
 		ApplicantSessionScope scope;
-		if (challenge.getPurpose() == ApplicantAuthChallenge.Purpose.DRAFT_RECOVERY) {
+		if (challenge.getPurpose() == ApplicantAuthChallenge.Purpose.DRAFT_RECOVERY
+				|| challenge.getPurpose() == ApplicantAuthChallenge.Purpose.REGISTRATION) {
 			if (!applicant.isUnverifiedUncommittedDraft() || applicant.getActiveEmailKey() == null
 					|| applicant.isPendingEmailExpiredAt(now)) {
 				throw new InvalidAuthChallengeException();
 			}
 			// Establish verified ownership ONLY for the email proven by OTP; release unverified mobile reservation
-			applicant.markEmailVerified(now, Applicant.EMAIL_METHOD_OTP);
+			if (registration) applicant.markRegistrationEmailVerified(now);
+			else applicant.markEmailVerified(now, Applicant.EMAIL_METHOD_OTP);
 			applicantRepository.saveAndFlush(applicant);
-			scope = ApplicantSessionScope.AUTHENTICATED;
+			scope = registration ? ApplicantSessionScope.ONBOARDING : ApplicantSessionScope.AUTHENTICATED;
 			draftRecovered = true;
 		} else {
 			if (challenge.getPurpose() == ApplicantAuthChallenge.Purpose.LEGACY_EMAIL_RECOVERY) {
@@ -277,10 +367,8 @@ public class ApplicantAuthChallengeService {
 			if (channel == ApplicantVerificationChannel.MOBILE && !applicant.isMobileVerified()) {
 				throw new InvalidAuthChallengeException();
 			}
-			if (channel == ApplicantVerificationChannel.EMAIL) {
-				if (!applicant.isTrustedEmailVerified()) {
-					throw new InvalidAuthChallengeException();
-				}
+			if (channel == ApplicantVerificationChannel.EMAIL && !applicant.isTrustedEmailVerified()) {
+				throw new InvalidAuthChallengeException();
 			}
 			scope = applicant.isContactVerified()
 					? ApplicantSessionScope.AUTHENTICATED
@@ -349,16 +437,17 @@ public class ApplicantAuthChallengeService {
 			throw new InvalidAuthChallengeException();
 		}
 
+		Applicant applicant = applicantRepository.findByIdForUpdate(applicantId)
+				.orElseThrow(InvalidAuthChallengeException::new);
 		ApplicantAuthChallenge challenge = challengeRepository
 				.findByApplicantAndPurposeForUpdate(applicantId, ApplicantAuthChallenge.Purpose.LINK_GOOGLE)
-				.orElseThrow(InvalidAuthChallengeException::new);
-
-		Applicant applicant = applicantRepository.findByIdForUpdate(applicantId)
 				.orElseThrow(InvalidAuthChallengeException::new);
 
 		String destination = challenge.getChannel() == ApplicantVerificationChannel.MOBILE
 				? applicant.getMobileNumber()
 				: applicant.getEmail();
+		if (isAccountRestricted(applicant) || (challenge.getChannel() == ApplicantVerificationChannel.MOBILE
+				? !applicant.isMobileVerified() : !applicant.isTrustedEmailVerified())) throw new InvalidAuthChallengeException();
 
 		abuseGuard.check(applicantId, challenge.getChannel(), destination, clientIp(), false);
 
@@ -417,7 +506,7 @@ public class ApplicantAuthChallengeService {
 		}
 
 		challengeRepository.saveAndFlush(challenge);
-		eventPublisher.publishEvent(new LoginOtpDispatchEvent(issuanceId, channel, destination, code));
+		eventPublisher.publishEvent(new LoginOtpDispatchEvent(issuanceId, channel, destination, code, purpose.name()));
 		return challenge;
 	}
 
@@ -428,11 +517,11 @@ public class ApplicantAuthChallengeService {
 			String destination,
 			String code,
 			Instant now) {
-		if (!"ACTIVE".equals(challenge.getStatus()) || challenge.isConsumed()) {
-			throw new InvalidAuthChallengeException();
-		}
 		if (challenge.hasExceededAttempts(properties.maxAttempts())) {
 			throw new OtpAttemptLimitExceededException();
+		}
+		if (!"ACTIVE".equals(challenge.getStatus()) || challenge.isConsumed()) {
+			throw new InvalidAuthChallengeException();
 		}
 		if (challenge.isExpiredAt(now)) {
 			throw new InvalidAuthChallengeException();
@@ -469,28 +558,24 @@ public class ApplicantAuthChallengeService {
 				+ applicantId + "\u0000" + channel.name() + "\u0000" + destination + "\u0000" + code);
 	}
 
-	private Optional<ResolvedLoginTarget> resolveLoginTarget(String normalized, boolean isEmail, Instant now, boolean recovery) {
-		if (!isEmail) {
-			if (recovery) return Optional.empty();
-			// Unverified mobile numbers NEVER authenticate or receive login OTPs
-			return applicantRepository.findByMobileNumberAndMobileVerifiedTrue(normalized)
-					.filter(a -> a.isMobileVerified() && matchesContact(a, normalized, false))
-					.map(a -> new ResolvedLoginTarget(a, ApplicantAuthChallenge.Purpose.LOGIN));
-		}
+	private Optional<ResolvedLoginTarget> resolveRegistrationRecoveryTarget(String normalized, boolean isEmail, Instant now) {
+		if (!isEmail) return Optional.empty();
 
 		Optional<Applicant> verifiedByEmail = applicantRepository.findByEmailAndEmailVerifiedAtIsNotNull(normalized);
 		if (verifiedByEmail.isEmpty()) {
 			verifiedByEmail = applicantRepository.findLegacyVerifiedByEmailIgnoreCase(normalized);
 		}
 		verifiedByEmail = verifiedByEmail.filter(a -> a.isEmailVerified()
-				&& (recovery ? Applicant.EMAIL_METHOD_LEGACY_UNKNOWN.equals(a.getEmailVerificationMethod())
-						: a.isTrustedEmailVerified())
+				&& (a.isTrustedEmailVerified()
+						|| Applicant.EMAIL_METHOD_LEGACY_UNKNOWN.equals(a.getEmailVerificationMethod()))
 				&& matchesContact(a, normalized, true));
 		if (verifiedByEmail.isPresent()) {
-			return Optional.of(new ResolvedLoginTarget(verifiedByEmail.get(), recovery
-					? ApplicantAuthChallenge.Purpose.LEGACY_EMAIL_RECOVERY : ApplicantAuthChallenge.Purpose.LOGIN));
+			Applicant applicant = verifiedByEmail.get();
+			ApplicantAuthChallenge.Purpose purpose = Applicant.EMAIL_METHOD_LEGACY_UNKNOWN.equals(applicant.getEmailVerificationMethod())
+							? ApplicantAuthChallenge.Purpose.LEGACY_EMAIL_RECOVERY
+							: ApplicantAuthChallenge.Purpose.LOGIN;
+			return Optional.of(new ResolvedLoginTarget(applicant, purpose));
 		}
-		if (!recovery) return Optional.empty();
 
 		Optional<Applicant> activeDraft = applicantRepository.findByActiveEmailKey(normalized);
 		if (activeDraft.isEmpty()) {
@@ -517,9 +602,6 @@ public class ApplicantAuthChallengeService {
 				membershipRepository.findByApplicantId(applicantId));
 	}
 
-    private LoginOtpRequestResult explicitResult(String outcome, Instant now) {
-        return new LoginOtpRequestResult(false, null, 0, 0, now, null, null, null, outcome);
-    }
 	private LoginOtpRequestResult genericDispatchResponse(String challengeId, Instant now) {
 		return genericDispatchResponse(
 				challengeId,
@@ -541,7 +623,7 @@ public class ApplicantAuthChallengeService {
 				now,
 				expiresAt,
 				resendAvailableAt,
-				"If your details match an eligible account, you'll receive a 6-digit verification code.");
+				"If an eligible account matches, check its verified email or mobile for a 6-digit code.");
 	}
 
 	private static String normalizeIdentifier(String trimmed, boolean isEmail) {

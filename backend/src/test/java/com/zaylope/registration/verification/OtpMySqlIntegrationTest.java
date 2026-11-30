@@ -62,50 +62,56 @@ class OtpMySqlIntegrationTest {
     }
     @AfterEach void clearRequest(){RequestContextHolder.resetRequestAttributes();}
     @Test void mobileAndEmailAreHashedSingleUseAndPersisted() {
-        var dispatch=service.sendMobileCode(id);String mobile=delivery.codes.get(applicant.getMobileNumber());
+        var dispatch=service.sendMobileCode(id);awaitDelivered(ApplicantVerificationChannel.MOBILE,applicant.getMobileNumber());String mobile=delivery.codes.get(applicant.getMobileNumber());
         assertTrue(mobile.matches("[0-9]{6}"));assertNotEquals(mobile,challenges.findByApplicantApplicantIdAndChannel(id,ApplicantVerificationChannel.MOBILE).orElseThrow().getCodeHash());
         assertFalse(dispatch.toString().contains(mobile));assertEquals(clock.instant().plusSeconds(300),dispatch.expiresAt());
-        assertTrue(service.verifyMobileCode(id,mobile).mobileVerified());service.sendEmailCode(id);
+        assertTrue(service.verifyMobileCode(id,mobile).mobileVerified());service.sendEmailCode(id);awaitDelivered(ApplicantVerificationChannel.EMAIL,applicant.getEmail());
         assertTrue(service.verifyEmailCode(id,delivery.codes.get(applicant.getEmail())).emailVerified());
         assertTrue(applicants.findById(id).orElseThrow().isEmailVerified());assertThrows(OtpAlreadyUsedException.class,()->service.verifyMobileCode(id,mobile));
         assertTrue(service.verificationState(id).mobile().verified());
     }
-    @Test void wrongAttemptsCommitAndResendsCannotResetCumulativeLimit() {
-        for(int challenge=0;challenge<3;challenge++) {
-            if(challenge>0)clock.advance(61);service.sendMobileCode(id);String code=delivery.codes.get(applicant.getMobileNumber());String wrong=code.equals("000000")?"000001":"000000";
-            for(int attempt=0;attempt<4;attempt++)assertThrows(InvalidOtpException.class,()->service.verifyMobileCode(id,wrong));
-            assertThrows(OtpAttemptLimitExceededException.class,()->service.verifyMobileCode(id,wrong));
-            assertEquals(5,jdbc.queryForObject("SELECT attempt_count FROM applicant_verification_codes WHERE applicant_id=?",Integer.class,id));
-        }
-        clock.advance(61);service.sendMobileCode(id);
-        assertThrows(OtpRateLimitException.class,()->service.verifyMobileCode(id,delivery.codes.get(applicant.getMobileNumber())));
+    @Test void wrongAttemptsCommitAndTemporaryLockoutSurvivesUntilWindowExpires() {
+        service.sendMobileCode(id);awaitDelivered(ApplicantVerificationChannel.MOBILE,applicant.getMobileNumber());
+        String code=delivery.codes.get(applicant.getMobileNumber());
+        String wrong=code.equals("000000")?"000001":"000000";
+        for(int attempt=0;attempt<4;attempt++)assertThrows(InvalidOtpException.class,()->service.verifyMobileCode(id,wrong));
+        assertThrows(OtpAttemptLimitExceededException.class,()->service.verifyMobileCode(id,wrong));
+        assertEquals(5,jdbc.queryForObject("SELECT attempt_count FROM applicant_verification_codes WHERE applicant_id=?",Integer.class,id));
+        assertThrows(OtpRateLimitException.class,()->service.sendMobileCode(id));
+        clock.advance(901);
+        service.sendMobileCode(id);
+        awaitDelivered(ApplicantVerificationChannel.MOBILE,applicant.getMobileNumber());
+        assertEquals(0,jdbc.queryForObject("SELECT attempt_count FROM applicant_verification_codes WHERE applicant_id=?",Integer.class,id));
     }
     @Test void expiryCooldownSendLimitAndReplacementAreDurable() {
-        service.sendMobileCode(id);String first=delivery.codes.get(applicant.getMobileNumber());
+        service.sendMobileCode(id);awaitDelivered(ApplicantVerificationChannel.MOBILE,applicant.getMobileNumber());String first=delivery.codes.get(applicant.getMobileNumber());
         assertThrows(OtpRateLimitException.class,()->service.sendMobileCode(id));
         clock.advance(301);assertThrows(OtpExpiredException.class,()->service.verifyMobileCode(id,first));
-        service.sendMobileCode(id);var issued=challenges.findByApplicantApplicantIdAndChannel(id,ApplicantVerificationChannel.MOBILE).orElseThrow();
+        service.sendMobileCode(id);awaitDelivered(ApplicantVerificationChannel.MOBILE,applicant.getMobileNumber());var issued=challenges.findByApplicantApplicantIdAndChannel(id,ApplicantVerificationChannel.MOBILE).orElseThrow();
         assertEquals("ACTIVE",issued.getStatus());
-        for(int i=0;i<3;i++){clock.advance(61);service.sendMobileCode(id);}
+        for(int i=0;i<3;i++){clock.advance(61);service.sendMobileCode(id);awaitDelivered(ApplicantVerificationChannel.MOBILE,applicant.getMobileNumber());}
         clock.advance(61);assertThrows(OtpRateLimitException.class,()->service.sendMobileCode(id));
         assertEquals(5,jdbc.queryForObject("SELECT send_count FROM applicant_verification_codes WHERE applicant_id=?",Integer.class,id));
     }
     @Test void providerFailureConsumesBudgetAndCannotVerify() {
-        delivery.fail=true;assertThrows(VerificationDeliveryUnavailableException.class,()->service.sendMobileCode(id));
-        assertEquals("DELIVERY_FAILED",challenges.findByApplicantApplicantIdAndChannel(id,ApplicantVerificationChannel.MOBILE).orElseThrow().getStatus());
-        assertFalse(applicants.findById(id).orElseThrow().isMobileVerified());assertThrows(OtpRateLimitException.class,()->service.sendMobileCode(id));
+        delivery.fail=true;service.sendMobileCode(id);awaitStatus(ApplicantVerificationChannel.MOBILE,"DELIVERY_TEMPORARY");
+        var failed=challenges.findByApplicantApplicantIdAndChannel(id,ApplicantVerificationChannel.MOBILE).orElseThrow();
+        assertEquals("DELIVERY_TEMPORARY",failed.getStatus());assertFalse(applicants.findById(id).orElseThrow().isMobileVerified());
+        assertFalse(failed.getResendAvailableAt().isAfter(clock.instant()));
+        delivery.fail=false;service.sendMobileCode(id);awaitDelivered(ApplicantVerificationChannel.MOBILE,applicant.getMobileNumber());
     }
     @Test void concurrentSendAndVerifyHaveExactlyOneWinner() throws Exception {
         try(var executor=Executors.newFixedThreadPool(2)) {
             var sendCalls=List.<Callable<Boolean>>of(()->attempt(()->service.sendMobileCode(id)),()->attempt(()->service.sendMobileCode(id)));
             assertEquals(1,executor.invokeAll(sendCalls).stream().filter(f->{try{return f.get();}catch(Exception e){throw new RuntimeException(e);}}).count());
+            awaitDelivered(ApplicantVerificationChannel.MOBILE,applicant.getMobileNumber());
             String code=delivery.codes.get(applicant.getMobileNumber());
             var verifyCalls=List.<Callable<Boolean>>of(()->attempt(()->service.verifyMobileCode(id,code)),()->attempt(()->service.verifyMobileCode(id,code)));
             assertEquals(1,executor.invokeAll(verifyCalls).stream().filter(f->{try{return f.get();}catch(Exception e){throw new RuntimeException(e);}}).count());
         }
     }
     @Test void changingDestinationInvalidatesVerificationAndOldCode() {
-        service.sendMobileCode(id);String old=delivery.codes.get(applicant.getMobileNumber());service.verifyMobileCode(id,old);
+        service.sendMobileCode(id);awaitDelivered(ApplicantVerificationChannel.MOBILE,applicant.getMobileNumber());String old=delivery.codes.get(applicant.getMobileNumber());service.verifyMobileCode(id,old);
         service.changeMobileNumber(id,"+9197"+String.format("%08d",sequence.incrementAndGet()));
         assertFalse(applicants.findById(id).orElseThrow().isMobileVerified());assertThrows(OtpAlreadyUsedException.class,()->service.verifyMobileCode(id,old));
     }
@@ -133,9 +139,9 @@ class OtpMySqlIntegrationTest {
     }
 
     @Test void previousCodeIsRejectedAfterReplacementAndEmailChangeClearsStatus() {
-        service.sendMobileCode(id);String old=delivery.codes.get(applicant.getMobileNumber());clock.advance(61);service.sendMobileCode(id);
+        service.sendMobileCode(id);awaitDelivered(ApplicantVerificationChannel.MOBILE,applicant.getMobileNumber());String old=delivery.codes.get(applicant.getMobileNumber());clock.advance(61);service.sendMobileCode(id);awaitDelivered(ApplicantVerificationChannel.MOBILE,applicant.getMobileNumber());
         assertThrows(InvalidOtpException.class,()->service.verifyMobileCode(id,old));
-        service.verifyMobileCode(id,delivery.codes.get(applicant.getMobileNumber()));service.sendEmailCode(id);String oldEmail=delivery.codes.get(applicant.getEmail());service.verifyEmailCode(id,oldEmail);
+        service.verifyMobileCode(id,delivery.codes.get(applicant.getMobileNumber()));service.sendEmailCode(id);awaitDelivered(ApplicantVerificationChannel.EMAIL,applicant.getEmail());String oldEmail=delivery.codes.get(applicant.getEmail());service.verifyEmailCode(id,oldEmail);
         service.changeEmailAddress(id,"changed-"+UUID.randomUUID()+"@example.test");
         assertFalse(applicants.findById(id).orElseThrow().isEmailVerified());assertThrows(OtpAlreadyUsedException.class,()->service.verifyEmailCode(id,oldEmail));
     }
@@ -164,7 +170,7 @@ class OtpMySqlIntegrationTest {
         assertThrows(OtpRateLimitException.class,()->tx.executeWithoutResult(status->guard.check(id+10001,ApplicantVerificationChannel.MOBILE,destination+"-2",ip,true)));
     }
     @Test void challengeAndCountersSurviveFreshApplicationContext() {
-        service.sendMobileCode(id);String code=delivery.codes.get(applicant.getMobileNumber());
+        service.sendMobileCode(id);awaitDelivered(ApplicantVerificationChannel.MOBILE,applicant.getMobileNumber());String code=delivery.codes.get(applicant.getMobileNumber());
         Map<String,Object> settings=new HashMap<>();settings.put("spring.datasource.url",URL);settings.put("spring.datasource.username","root");settings.put("spring.datasource.password",System.getenv("OTP_TEST_DB_PASSWORD"));settings.put("app.verification.mobile-enabled","true");settings.put("app.verification.email-enabled","true");settings.put("app.verification.mock-delivery","true");settings.put("app.verification.otp-hash-key","isolated-test-only-key-of-at-least-32-bytes");settings.put("app.documents.enabled","false");settings.put("spring.jpa.hibernate.ddl-auto","validate");
         try(var restarted=new org.springframework.boot.builder.SpringApplicationBuilder(com.zaylope.registration.ZaylopeRegistrationBackendApplication.class,TestBeans.class)
                 .web(org.springframework.boot.WebApplicationType.NONE).profiles("test")
@@ -182,14 +188,30 @@ class OtpMySqlIntegrationTest {
         org.mockito.Mockito.when(random.nextInt(1000000)).thenReturn(1234);
         org.springframework.test.util.ReflectionTestUtils.setField(target,"secureRandom",random);
         try {
-            service.sendMobileCode(id);String captured=delivery.codes.get(applicant.getMobileNumber());assertEquals("001234",captured);
+            service.sendMobileCode(id);awaitDelivered(ApplicantVerificationChannel.MOBILE,applicant.getMobileNumber());String captured=delivery.codes.get(applicant.getMobileNumber());assertEquals("001234",captured);
             assertNotEquals(captured,jdbc.queryForObject("SELECT code_hash FROM applicant_verification_codes WHERE applicant_id=?",String.class,id));
             assertTrue(service.verifyMobileCode(id,captured).mobileVerified());
         } finally { org.springframework.test.util.ReflectionTestUtils.setField(target,"secureRandom",original); }
     }
+    private void awaitDelivered(ApplicantVerificationChannel channel,String destination) {
+        awaitStatus(channel,"ACTIVE");
+        long deadline=System.nanoTime()+TimeUnit.SECONDS.toNanos(5);
+        while(delivery.codes.get(destination)==null&&System.nanoTime()<deadline)Thread.yield();
+        assertNotNull(delivery.codes.get(destination),"delivery adapter did not capture a code");
+    }
+    private void awaitStatus(ApplicantVerificationChannel channel,String expected) {
+        long deadline=System.nanoTime()+TimeUnit.SECONDS.toNanos(5);
+        String actual=null;
+        do {
+            actual=challenges.findByApplicantApplicantIdAndChannel(id,channel).map(ApplicantVerificationCode::getStatus).orElse(null);
+            if(expected.equals(actual))return;
+            try{Thread.sleep(10);}catch(InterruptedException interrupted){Thread.currentThread().interrupt();fail("interrupted while awaiting delivery state");}
+        } while(System.nanoTime()<deadline);
+        assertEquals(expected,actual,"challenge delivery state did not settle");
+    }
     private boolean attempt(Runnable task){try{task.run();return true;}catch(OtpRateLimitException|OtpAlreadyUsedException expected){return false;}}
     static class MutableClock extends Clock { volatile Instant now=Instant.parse("2026-11-20T00:00:00Z"); public ZoneId getZone(){return ZoneOffset.UTC;}public Clock withZone(ZoneId zone){return this;}public Instant instant(){return now;}void advance(long seconds){now=now.plusSeconds(seconds);} }
-    static class CapturingDelivery implements MobileOtpDelivery,EmailOtpDelivery {final Map<String,String> codes=new ConcurrentHashMap<>();boolean fail; volatile java.util.function.BiConsumer<String,String> onCode=(destination,code)->{}; public boolean isMock(){return true;} public void sendCode(String destination,String code){if(fail)throw new VerificationDeliveryUnavailableException();codes.put(destination,code);onCode.accept(destination,code);} }
+    static class CapturingDelivery implements MobileOtpDelivery,EmailOtpDelivery {final Map<String,String> codes=new ConcurrentHashMap<>();volatile boolean fail; volatile java.util.function.BiConsumer<String,String> onCode=(destination,code)->{}; public boolean isMock(){return true;} public void sendCode(String destination,String code){if(fail)throw new VerificationDeliveryUnavailableException(VerificationDeliveryUnavailableException.Reason.TEMPORARY_UNAVAILABLE);codes.put(destination,code);onCode.accept(destination,code);} }
     @TestConfiguration static class TestBeans {
         @Bean @Primary MutableClock testClock(){return new MutableClock();}
         @Bean @Primary CapturingDelivery capturedDelivery(){return new CapturingDelivery();}

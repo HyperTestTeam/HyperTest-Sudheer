@@ -31,6 +31,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeEach;
@@ -109,6 +110,9 @@ class AuthMySqlIntegrationTest {
 		registry.add("app.verification.mock-delivery", () -> true);
 		registry.add("app.verification.otp-hash-key", () -> "isolated-auth-test-otp-hash-key-32bytes!");
 		registry.add("app.documents.enabled", () -> false);
+		registry.add("app.email-validation.allowlist-enabled", () -> false);
+		registry.add("app.email-validation.disposable-blocking-enabled", () -> false);
+		registry.add("app.email-validation.dns-enabled", () -> false);
 		registry.add("google.client-id", () -> "454795409862-1t33iseetd4o3970r5rfjrbklkq2hc8f.apps.googleusercontent.com");
 	}
 
@@ -134,10 +138,18 @@ class AuthMySqlIntegrationTest {
 		RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(req));
 	}
 
+	private void awaitDeliveredCode(String destination) {
+		long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+		while (otpDelivery.codes.get(destination) == null && System.nanoTime() < deadline) {
+			Thread.yield();
+		}
+		assertNotNull(otpDelivery.codes.get(destination), "delivery adapter did not capture a code");
+	}
+
 	@Test
 	void expiredMobileAndEmailReservationsReleaseSafelyWithoutDeletingHistoricalRow() {
 		String mobile = nextMobile();
-		String email = "expired." + UUID.randomUUID() + "@example.test";
+		String email = "expired." + UUID.randomUUID() + "@gmail.com";
 		registrationWriter.register(new ApplicantRegistrationRequest("First Draft", mobile, email));
 		Applicant first = applicantRepository.findByMobileNumber(mobile).orElseThrow();
 		Long firstId = first.getApplicantId();
@@ -149,8 +161,7 @@ class AuthMySqlIntegrationTest {
 
 		// After 30 minutes -> safely releases reservation and allows legitimate owner while preserving first row
 		clock.advance(1300);
-		var secondResult = registrationWriter.register(new ApplicantRegistrationRequest("Legit Owner", mobile, email));
-		assertNotNull(secondResult.sessionToken());
+		registrationWriter.register(new ApplicantRegistrationRequest("Legit Owner", mobile, email));
 
 		Applicant reloadedFirst = applicantRepository.findById(firstId).orElseThrow();
 		assertEquals(mobile, reloadedFirst.getMobileNumber());
@@ -161,25 +172,27 @@ class AuthMySqlIntegrationTest {
 	@Test
 	void concurrentMobileVerificationAllowsExactlyOneOwner() throws Exception {
 		String mobile = nextMobile();
-		registrationWriter.register(new ApplicantRegistrationRequest("User A", mobile, "a." + UUID.randomUUID() + "@example.test"));
+		registrationWriter.register(new ApplicantRegistrationRequest("User A", mobile, "a." + UUID.randomUUID() + "@gmail.com"));
 		Applicant appA = applicantRepository.findByMobileNumber(mobile).orElseThrow();
 
 		// Force a second unverified row sharing same mobile after releasing pending key, testing DB verified_mobile_key constraint
 		appA.releasePendingMobileReservation();
 		applicantRepository.saveAndFlush(appA);
-		registrationWriter.register(new ApplicantRegistrationRequest("User B", mobile, "b." + UUID.randomUUID() + "@example.test"));
+		registrationWriter.register(new ApplicantRegistrationRequest("User B", mobile, "b." + UUID.randomUUID() + "@gmail.com"));
 		Applicant appB = applicantRepository.findAll().stream()
 				.filter(a -> !a.getApplicantId().equals(appA.getApplicantId()) && mobile.equals(a.getMobileNumber()))
 				.findFirst().orElseThrow();
 
 		// Directly verify A and B concurrently via OTP
 		verificationService.sendMobileCode(appA.getApplicantId());
+		awaitDeliveredCode(mobile);
 		String codeA = otpDelivery.codes.get(mobile);
 		verificationService.verifyMobileCode(appA.getApplicantId(), codeA);
 
 		// B cannot verify the same mobile number because uk_applicants_verified_mobile enforces unique verified ownership
 		clock.advance(61);
 		verificationService.sendMobileCode(appB.getApplicantId());
+		awaitDeliveredCode(mobile);
 		String codeB = otpDelivery.codes.get(mobile);
 		assertThrows(Exception.class, () -> verificationService.verifyMobileCode(appB.getApplicantId(), codeB));
 	}
@@ -207,6 +220,7 @@ class AuthMySqlIntegrationTest {
 
 		// Verify mobile, submit, record payment & membership
 		verificationService.sendMobileCode(originalId);
+		awaitDeliveredCode(mobile);
 		verificationService.verifyMobileCode(originalId, otpDelivery.codes.get(mobile));
 		manual = applicantRepository.findById(originalId).orElseThrow();
 		manual.markRegistrationSubmitted(clock.instant());
@@ -222,7 +236,9 @@ class AuthMySqlIntegrationTest {
 		clock.advance(61);
 		var payload = new GoogleTokenVerifierService.GoogleUserPayload("google-sub-link-1", email, true, "Manual Owner", null, null);
 		String onboardingTok = onboardingSessionService.create(ApplicantOnboardingSession.FlowType.GOOGLE_LINK_ACCOUNT, payload, originalId);
+		otpDelivery.codes.remove(mobile);
 		googleAuthService.sendLinkingOtp(onboardingTok);
+		awaitDeliveredCode(mobile);
 		String otp = otpDelivery.codes.get(mobile);
 
 		var outcome = googleAuthService.verifyLinkingOtp(onboardingTok, otp, legacySession);
@@ -241,14 +257,17 @@ class AuthMySqlIntegrationTest {
 	@Test
 	void loginOtpAndSingleSessionLogoutWorkAndPreventReplay() {
 		String mobile = nextMobile();
-		String email = "login." + UUID.randomUUID() + "@example.test";
+		String email = "login." + UUID.randomUUID() + "@gmail.com";
 		registrationWriter.register(new ApplicantRegistrationRequest("Login User", mobile, email));
 		Applicant applicant = applicantRepository.findByMobileNumber(mobile).orElseThrow();
 		verificationService.sendMobileCode(applicant.getApplicantId());
+		awaitDeliveredCode(mobile);
 		verificationService.verifyMobileCode(applicant.getApplicantId(), otpDelivery.codes.get(mobile));
 
 		clock.advance(61);
+		otpDelivery.codes.remove(mobile);
 		var dispatch = authChallengeService.requestLoginOtp(mobile);
+		awaitDeliveredCode(mobile);
 		String otp = otpDelivery.codes.get(mobile);
 		var login1 = authChallengeService.verifyLoginOtp(dispatch.challengeId(), mobile, otp, null);
 		assertEquals(ApplicantSessionScope.AUTHENTICATED, login1.sessionScope());
@@ -258,6 +277,7 @@ class AuthMySqlIntegrationTest {
 				() -> authChallengeService.verifyLoginOtp(dispatch.challengeId(), mobile, otp, null));
 
 		// Single-session logout revokes only current session
+		applicant = applicantRepository.findById(applicant.getApplicantId()).orElseThrow();
 		String session2 = sessionService.createFor(applicant, ApplicantSessionScope.AUTHENTICATED);
 		sessionService.revoke(login1.sessionToken());
 		assertTrue(sessionService.findActiveApplicantId(login1.sessionToken()).isEmpty());

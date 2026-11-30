@@ -34,6 +34,11 @@ public class OtpAbuseGuard {
     public void check(long applicantId, ApplicantVerificationChannel channel, String destination, String ip, boolean send) {
         checkBudget(applicantId, channel, destination, ip, send ? "send" : "attempt");
     }
+    @Transactional(propagation=Propagation.REQUIRES_NEW, noRollbackFor=OtpRateLimitException.class)
+    public void checkRegistrationAttempt(String email, String ip) {
+        if (!properties.hasOtpHashKey()) throw new VerificationDeliveryUnavailableException();
+        checkBudget(0L, ApplicantVerificationChannel.EMAIL, email, ip, "registration");
+    }
     @Transactional(propagation=Propagation.REQUIRES_NEW)
     public void changeContact(long applicantId, ApplicantVerificationChannel channel, String destination, String ip) {
         checkBudget(applicantId, channel, destination, ip, "change");
@@ -41,14 +46,15 @@ public class OtpAbuseGuard {
     private void checkBudget(long applicantId, ApplicantVerificationChannel channel, String destination, String ip, String operation) {
         boolean send = !"attempt".equals(operation);
         Instant now=clock.instant();
-        List<String> scopes=List.of("app:"+applicantId+":"+channel,"dest:"+channel+":"+destination,"ip:"+ip);
+        List<String> scopes=List.of("app:"+applicantId,"dest:"+channel+":"+destination,"ip:"+ip);
         var updates = new java.util.ArrayList<Object[]>();
         for(int index=0; index<scopes.size(); index++) {
             // Public login has no applicant yet: a shared app:0 bucket would throttle every account together.
             // Destination and IP budgets still apply uniformly before any account lookup.
             if (index == 0 && applicantId <= 0) continue;
             String key=hasher.fingerprint("OTP_LIMIT:"+operation+":"+scopes.get(index));
-            jdbc.update("INSERT IGNORE INTO otp_abuse_limits (bucket_hash,window_started_at,request_count) VALUES (?,?,0)", key, Timestamp.from(now));
+            // Take the duplicate bucket's exclusive lock before reading/updating its budget.
+            jdbc.update("INSERT INTO otp_abuse_limits (bucket_hash,window_started_at,request_count) VALUES (?,?,0) ON DUPLICATE KEY UPDATE bucket_hash=bucket_hash", key, Timestamp.from(now));
             var bucket=jdbc.queryForMap("SELECT window_started_at,last_sent_at,request_count FROM otp_abuse_limits WHERE bucket_hash=? FOR UPDATE",key);
             Instant start=((Timestamp)bucket.get("window_started_at")).toInstant();
             Instant last=bucket.get("last_sent_at")==null?null:((Timestamp)bucket.get("last_sent_at")).toInstant();

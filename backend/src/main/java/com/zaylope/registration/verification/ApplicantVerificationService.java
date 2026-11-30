@@ -110,7 +110,7 @@ public class ApplicantVerificationService {
 		if (applicant.isMobileVerified()) {
 			throw new ApplicantAlreadyVerifiedException(ApplicantVerificationChannel.MOBILE);
 		}
-		requireDraft(applicant);
+		requireVerificationAllowed(applicant);
 		requireDeliveryEnabled(properties.mobileEnabled());
 		return issueCode(applicant, applicantId, ApplicantVerificationChannel.MOBILE);
 	}
@@ -172,7 +172,7 @@ public class ApplicantVerificationService {
 		if (applicant.isTrustedEmailVerified()) {
 			throw new ApplicantAlreadyVerifiedException(ApplicantVerificationChannel.EMAIL);
 		}
-		requireDraft(applicant);
+		requireVerificationAllowed(applicant);
 		requireDeliveryEnabled(properties.emailEnabled());
 		return issueCode(applicant, applicantId, ApplicantVerificationChannel.EMAIL);
 	}
@@ -271,9 +271,8 @@ public class ApplicantVerificationService {
 	@Transactional
 	public VerificationStateResponse switchChannel(long applicantId, ApplicantVerificationChannel targetChannel) {
 		Applicant applicant = findApplicantForUpdate(applicantId);
-		requireDraft(applicant);
+		requireVerificationAllowed(applicant);
 		Instant now = clock.instant();
-		invalidateOtherActiveChallenge(applicantId, targetChannel, now);
 		return buildVerificationState(applicant, applicantId, now);
 	}
 
@@ -285,7 +284,6 @@ public class ApplicantVerificationService {
 			throw new VerificationDeliveryUnavailableException();
 		}
 		Instant now = clock.instant();
-		invalidateOtherActiveChallenge(applicantId, channel, now);
 		String destination = destination(applicant, channel);
 		abuseGuard.check(applicantId, channel, destination, clientIp(), true);
 		String code = String.format(Locale.ROOT, "%06d", secureRandom.nextInt(OTP_BOUND));
@@ -313,13 +311,14 @@ public class ApplicantVerificationService {
 					properties.sendWindow(),
 					properties.maxSendsPerWindow());
 		}
+		challenge.deliveryPending();
 		challenge.bind(otpHasher.hash(challenge.getIssuanceId(), applicantId, channel, destination, code),
 				otpHasher.fingerprint("DESTINATION:" + channel + ":" + destination));
 		codeRepository.saveAndFlush(challenge);
 		if (contactEvents != null) {
 			contactEvents.publishEvent(new ContactOtpDispatchEvent(applicantId, channel, challenge.getIssuanceId(), destination, code));
 			return new OtpDispatchResponse(mask(channel, destination), properties.resendCooldown().toSeconds(),
-					now, challenge.getExpiresAt(), challenge.getResendAvailableAt(), deliveryMode());
+					now, challenge.getExpiresAt(), challenge.getResendAvailableAt(), deliveryMode(channel));
 		}
 		// Compatibility for directly constructed unit fixtures; never deliver inside a transaction.
 		if (TransactionSynchronizationManager.isActualTransactionActive())
@@ -328,12 +327,17 @@ public class ApplicantVerificationService {
 			if (channel == ApplicantVerificationChannel.MOBILE) mobileDelivery.sendCode(destination, code);
 			else emailDelivery.sendCode(destination, code);
 		} catch (RuntimeException failure) {
-			challenge.deliveryFailed(now);
+			VerificationDeliveryUnavailableException unavailable = failure instanceof VerificationDeliveryUnavailableException deliveryFailure
+					? deliveryFailure
+					: new VerificationDeliveryUnavailableException(VerificationDeliveryUnavailableException.Reason.TEMPORARY_UNAVAILABLE);
+			challenge.deliveryFailed(now, unavailable.reason().challengeStatus());
 			codeRepository.saveAndFlush(challenge);
-			throw new VerificationDeliveryUnavailableException();
+			throw unavailable;
 		}
+		challenge.deliveryAccepted();
+		codeRepository.saveAndFlush(challenge);
 		return new OtpDispatchResponse(mask(channel, destination), properties.resendCooldown().toSeconds(),
-				now, challenge.getExpiresAt(), challenge.getResendAvailableAt(), deliveryMode());
+				now, challenge.getExpiresAt(), challenge.getResendAvailableAt(), deliveryMode(channel));
 	}
 
 	private void verifyCode(
@@ -341,18 +345,21 @@ public class ApplicantVerificationService {
 			long applicantId,
 			ApplicantVerificationChannel channel,
 			String code) {
-		requireDraft(applicant);
+		requireVerificationAllowed(applicant);
 		if (code == null || !code.matches("[0-9]{6}")) throw new InvalidOtpException();
 		String destination = destination(applicant, channel);
 		abuseGuard.check(applicantId, channel, destination, clientIp(), false);
 		ApplicantVerificationCode challenge = codeRepository
 				.findByApplicantAndChannelForUpdate(applicantId, channel)
 				.orElseThrow(OtpChallengeNotFoundException::new);
-		if ("DELIVERY_FAILED".equals(challenge.getStatus())) throw new OtpChallengeNotFoundException();
+		if (challenge.getStatus().startsWith("DELIVERY_")) throw new OtpChallengeNotFoundException();
 		if (challenge.isConsumed()) {
 			throw new OtpAlreadyUsedException();
 		}
-		if (challenge.hasExceededAttempts(properties.maxAttempts())) throw new OtpAttemptLimitExceededException();
+		Instant now = clock.instant();
+		if (challenge.hasExceededAttempts(properties.maxAttempts())) {
+			throw new OtpAttemptLimitExceededException(now, challenge.getResendAvailableAt());
+		}
 		if (!challenge.isActiveFor(otpHasher.fingerprint("DESTINATION:" + channel + ":" + destination))) {
 			throw new OtpChallengeNotFoundException();
 		}
@@ -360,19 +367,20 @@ public class ApplicantVerificationService {
 				|| channel == ApplicantVerificationChannel.EMAIL && applicant.isTrustedEmailVerified()) {
 			throw new ApplicantAlreadyVerifiedException(channel);
 		}
-		Instant now = clock.instant();
 		if (challenge.isExpiredAt(now)) {
 			throw new OtpExpiredException();
 		}
 		if (challenge.hasExceededAttempts(properties.maxAttempts())) {
-			throw new OtpAttemptLimitExceededException();
+			throw new OtpAttemptLimitExceededException(now, challenge.getResendAvailableAt());
 		}
 		if (!otpHasher.matches(challenge.getCodeHash(), challenge.getIssuanceId(), applicantId, channel, destination, code)) {
 			challenge.recordFailedAttempt();
-			if (challenge.hasExceededAttempts(properties.maxAttempts())) challenge.lock();
+			if (challenge.hasExceededAttempts(properties.maxAttempts())) {
+				challenge.lock(now.plus(properties.sendWindow()));
+			}
 			codeRepository.saveAndFlush(challenge);
 			if (challenge.hasExceededAttempts(properties.maxAttempts())) {
-				throw new OtpAttemptLimitExceededException();
+				throw new OtpAttemptLimitExceededException(now, challenge.getResendAvailableAt());
 			}
 			throw new InvalidOtpException();
 		}
@@ -393,36 +401,46 @@ public class ApplicantVerificationService {
 	}
 
 	private VerificationStateResponse buildVerificationState(Applicant applicant, long applicantId, Instant now) {
-		return new VerificationStateResponse(now, deliveryMode(), channelState(applicant, applicantId, ApplicantVerificationChannel.MOBILE),
-				channelState(applicant, applicantId, ApplicantVerificationChannel.EMAIL), applicant.isContactVerified());
+		String mobileMode = deliveryMode(ApplicantVerificationChannel.MOBILE);
+		String emailMode = deliveryMode(ApplicantVerificationChannel.EMAIL);
+		String overallMode = mobileMode.equals(emailMode) ? mobileMode : "MIXED";
+		return new VerificationStateResponse(now, overallMode,
+				channelState(applicant, applicantId, ApplicantVerificationChannel.MOBILE, now, mobileMode),
+				channelState(applicant, applicantId, ApplicantVerificationChannel.EMAIL, now, emailMode),
+				applicant.isContactVerified());
 	}
 
-	private void invalidateOtherActiveChallenge(long applicantId, ApplicantVerificationChannel selectedChannel, Instant now) {
-		ApplicantVerificationChannel otherChannel = selectedChannel == ApplicantVerificationChannel.MOBILE
-				? ApplicantVerificationChannel.EMAIL
-				: ApplicantVerificationChannel.MOBILE;
-		codeRepository.findByApplicantAndChannelForUpdate(applicantId, otherChannel)
-				.filter(challenge -> !challenge.isConsumed())
-				.ifPresent(challenge -> {
-					challenge.invalidate(now);
-					codeRepository.saveAndFlush(challenge);
-				});
-	}
-	private VerificationStateResponse.ChannelState channelState(Applicant applicant, long applicantId, ApplicantVerificationChannel channel) {
+	private VerificationStateResponse.ChannelState channelState(Applicant applicant, long applicantId,
+			ApplicantVerificationChannel channel, Instant now, String channelMode) {
 		var challenge = codeRepository.findByApplicantApplicantIdAndChannel(applicantId, channel).orElse(null);
+		boolean locked = challenge != null && challenge.hasExceededAttempts(properties.maxAttempts())
+				&& now.isBefore(challenge.getResendAvailableAt());
 		boolean active = challenge != null && properties.hasOtpHashKey() && challenge.isActiveFor(otpHasher.fingerprint("DESTINATION:" + channel + ":" + destination(applicant, channel)));
+		boolean pendingDelivery = challenge != null && "PENDING_DELIVERY".equals(challenge.getStatus());
+		boolean challengeAvailable = active || pendingDelivery;
 		boolean verified = channel == ApplicantVerificationChannel.MOBILE
 				? applicant.isMobileVerified()
 				: applicant.isTrustedEmailVerified();
+		int remainingAttempts = challenge == null ? properties.maxAttempts()
+				: Math.max(0, properties.maxAttempts() - challenge.getAttemptCount());
+		String status = challenge == null ? "NOT_SENT"
+				: challenge.getStatus().startsWith("DELIVERY_") ? challenge.getStatus()
+						: pendingDelivery && challenge.isExpiredAt(now) ? "EXPIRED"
+						: pendingDelivery ? "PENDING_DELIVERY"
+						: locked ? "LOCKED"
+								: active && challenge.isExpiredAt(now) ? "EXPIRED"
+										: active ? "ACTIVE" : "NOT_ACTIVE";
 		return new VerificationStateResponse.ChannelState(mask(channel, destination(applicant, channel)),
 				verified,
 				channel == ApplicantVerificationChannel.MOBILE ? properties.mobileEnabled() : properties.emailEnabled(),
-				active ? challenge.getExpiresAt() : null, challenge == null ? null : challenge.getResendAvailableAt(),
-				challenge == null ? "NOT_SENT" : "DELIVERY_FAILED".equals(challenge.getStatus()) ? "DELIVERY_FAILED"
-						: challenge.hasExceededAttempts(properties.maxAttempts()) ? "LOCKED" : active && challenge.isExpiredAt(clock.instant()) ? "EXPIRED" : active ? "ACTIVE" : "NOT_ACTIVE");
+				challengeAvailable ? challenge.getExpiresAt() : null, challenge == null ? null : challenge.getResendAvailableAt(),
+				status, remainingAttempts, locked ? challenge.getResendAvailableAt() : null, channelMode);
 	}
-	private String deliveryMode() {
-		return mobileDelivery.isMock() || emailDelivery.isMock() ? "MOCK" : "PROVIDER";
+	private String deliveryMode(ApplicantVerificationChannel channel) {
+		boolean mock = channel == ApplicantVerificationChannel.MOBILE
+				? mobileDelivery.isMock()
+				: emailDelivery.isMock();
+		return mock ? "MOCK" : "PROVIDER";
 	}
 	private static String destination(Applicant applicant, ApplicantVerificationChannel channel) { return channel == ApplicantVerificationChannel.MOBILE ? applicant.getMobileNumber() : applicant.getEmail(); }
 	private static String mask(ApplicantVerificationChannel channel, String destination) { return channel == ApplicantVerificationChannel.MOBILE ? ApplicantContactMasker.maskMobile(destination) : ApplicantContactMasker.maskEmail(destination); }
@@ -482,6 +500,11 @@ public class ApplicantVerificationService {
 		if (applicant.getRegistrationSubmittedAt() != null) {
 			throw new RegistrationAlreadySubmittedException();
 		}
+	}
+
+	private static void requireVerificationAllowed(Applicant applicant) {
+		// Existing contacts may be proved after trusted login; changing a contact still requires the draft/update policy.
+		if (applicant.isRegistrationSubmitted() && !applicant.isContactVerified()) throw new RegistrationAlreadySubmittedException();
 	}
 
 	private static void requireDeliveryEnabled(boolean enabled) {

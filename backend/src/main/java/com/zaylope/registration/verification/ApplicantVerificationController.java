@@ -47,12 +47,14 @@ public class ApplicantVerificationController {
 	public VerificationStateResponse switchChannel(
 			@RequestAttribute(ApplicantSessionPrincipal.REQUEST_ATTRIBUTE) ApplicantSessionPrincipal principal,
 			@Valid @RequestBody VerificationChannelSwitchRequest request) {
+		requireTrustedSessionForSubmitted(principal);
 		return verificationService.switchChannel(principal.applicantId(), request.channel());
 	}
 
 	@PostMapping("/mobile/send")
 	public OtpDispatchResponse sendMobileCode(
 			@RequestAttribute(ApplicantSessionPrincipal.REQUEST_ATTRIBUTE) ApplicantSessionPrincipal principal) {
+		requireTrustedSessionForSubmitted(principal);
 		return verificationService.sendMobileCode(principal.applicantId());
 	}
 
@@ -68,6 +70,7 @@ public class ApplicantVerificationController {
 			@RequestAttribute(ApplicantSessionPrincipal.REQUEST_ATTRIBUTE) ApplicantSessionPrincipal principal,
 			@Valid @RequestBody OtpCodeRequest request,
 			HttpServletResponse response) {
+		requireTrustedSessionForSubmitted(principal);
 		ApplicantVerificationStatusResponse status =
 				verificationService.verifyMobileCode(principal.applicantId(), request.code());
 		rotateToAuthenticatedIfUpgraded(principal, status, response);
@@ -77,6 +80,7 @@ public class ApplicantVerificationController {
 	@PostMapping("/email/send")
 	public OtpDispatchResponse sendEmailCode(
 			@RequestAttribute(ApplicantSessionPrincipal.REQUEST_ATTRIBUTE) ApplicantSessionPrincipal principal) {
+		requireTrustedSessionForSubmitted(principal);
 		return verificationService.sendEmailCode(principal.applicantId());
 	}
 
@@ -92,10 +96,24 @@ public class ApplicantVerificationController {
 			@RequestAttribute(ApplicantSessionPrincipal.REQUEST_ATTRIBUTE) ApplicantSessionPrincipal principal,
 			@Valid @RequestBody OtpCodeRequest request,
 			HttpServletResponse response) {
+		requireTrustedSessionForSubmitted(principal);
 		ApplicantVerificationStatusResponse status =
 				verificationService.verifyEmailCode(principal.applicantId(), request.code());
 		rotateToAuthenticatedIfUpgraded(principal, status, response);
 		return status;
+	}
+
+	private void requireTrustedSessionForSubmitted(ApplicantSessionPrincipal principal) {
+		if (applicantRepository == null) return; // Standalone controller-test constructor.
+		var applicant = applicantRepository.findById(principal.applicantId())
+				.orElseThrow(com.zaylope.registration.common.exception.ApplicantNotFoundException::new);
+		if (applicant.isRegistrationSubmitted() && principal.sessionScope() != ApplicantSessionScope.AUTHENTICATED) {
+			throw new com.zaylope.registration.common.exception.RestrictedSessionScopeException("Trusted authentication is required to verify another contact.");
+		}
+		if (applicant.isRegistrationSubmitted()
+				&& !sessionService.isRecentlyAuthenticated(principal.sessionToken())) {
+			throw new ContactReauthenticationRequiredException();
+		}
 	}
 
 	private void rotateToAuthenticatedIfUpgraded(

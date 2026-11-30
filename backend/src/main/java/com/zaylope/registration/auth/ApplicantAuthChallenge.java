@@ -30,7 +30,10 @@ public class ApplicantAuthChallenge {
 
 	public enum Purpose {
 		LOGIN,
+		PASSWORD_RESET,
+		PASSWORD_RESET_AUTH,
 		DRAFT_RECOVERY,
+		REGISTRATION,
 		LEGACY_EMAIL_RECOVERY,
 		LINK_GOOGLE
 	}
@@ -131,7 +134,7 @@ public class ApplicantAuthChallenge {
 			Instant newResendAvailableAt,
 			Duration sendWindow,
 			int maxSendsPerWindow) {
-		if ("ACTIVE".equals(status) && now.isBefore(resendAvailableAt)) {
+		if (now.isBefore(resendAvailableAt)) {
 			throw new OtpRateLimitException(
 					"OTP_RESEND_TOO_SOON",
 					Math.max(1, Duration.between(now, resendAvailableAt).toSeconds()));
@@ -232,4 +235,12 @@ public class ApplicantAuthChallenge {
 		this.consumedAt = now;
 		this.status = "INVALIDATED";
 	}
+
+    /** A reset capability is not an OTP issuance and cannot be dispatched or verified as one. */
+    public void replaceResetAuthorization(ApplicantVerificationChannel channel, String tokenHash, String binding, String issuance, Instant now) {
+        if (purpose != Purpose.PASSWORD_RESET_AUTH) throw new IllegalStateException("Wrong authorization purpose");
+        this.channel = channel; codeHash = tokenHash; destinationHash = binding; issuanceId = issuance;
+        status = "ACTIVE"; consumedAt = null; attemptCount = 0;
+        expiresAt = now.plusSeconds(300); lastSentAt = now; resendAvailableAt = now;
+    }
 }

@@ -1,14 +1,13 @@
-# Backend Architecture
+# Backend architecture
 
-The Spring Boot 4.1.2 (Java 21) backend under `backend/src/main/java/com/zaylope/registration/` is organized by domain module:
+The backend is a Java 21 Spring Boot 4.1.2 application built with the Maven Wrapper (distribution 3.10.1). Source, tests, resources and SQL migrations live under `backend/src/`.
 
-- `applicant/`: `Applicant` entity, `ApplicantRepository`, `BankEncryptionService` (AES-256-GCM), `ApplicantBankDetailsController`.
-- `registration/`: `ApplicantController`, `ApplicantServiceImpl`, `ApplicantRegistrationWriter` (transactional with pessimistic locks), `ApplicantRegistrationLock`, `ApplicantRegistrationStateController`, `ApplicantSubmissionController`.
-- `verification/` & `otp/`: `ApplicantVerificationController`, OTP generation/hashing, SMTP and dev console delivery adapters.
-- `auth/`: `ApplicantLoginController`, `GoogleAuthController`.
-- `session/`: `ApplicantSessionService`, `ApplicantSessionFilter`, `ApplicantSessionScope` (`ONBOARDING` vs `AUTHENTICATED`).
-- `payment/`: `ApplicantPaymentController`, `RazorpayService`, `RazorpayWebhookController`.
-- `affiliate/`: Affiliate ID (`ZP-YYMMDD-XXX`) generation and `ApplicantMembershipController`.
-- `document/`: `ApplicantDocumentController` (multipart upload).
-- `admin/`: `AdminController` (application review endpoints).
-- `common/` & `config/`: `EmailContactPolicy`, `GlobalExceptionHandler`, `@ConfigurationProperties` records (`ApplicantSessionProperties`, `RegistrationProperties`, `VerificationProperties`, `RazorpayProperties`, `DocumentUploadProperties`, `EmailPolicyProperties`).
+## Application layers
+
+The REST controllers expose versioned `/api/v1` endpoints; services implement domain workflows; repositories use Spring Data JPA; entities and DTOs represent persistence and transport shapes. Spring Security/session services mediate applicant and administrative access. See [API reference](../06-api/api-reference.md) and [feature traceability](feature-traceability.md) for specific routes and classes.
+
+## Persistence and runtime
+
+MySQL is configured through `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD`. Flyway is enabled, validates migrations, uses baseline version 9, and disallows out-of-order migrations. Schema history is V1–V15. Hibernate `ddl-auto=none`; do not use Hibernate to mutate a deployed schema. Default server port is 8080 (`SERVER_PORT` can override); health check is `/actuator/health`.
+
+OTP, Google OAuth, SMTP, Razorpay, document storage and bank encryption depend on environment configuration. This page does not certify external connectivity, production security, or test status.

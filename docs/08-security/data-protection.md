@@ -1,5 +1,13 @@
-# Data Protection
+# Data protection notes
 
-- **Bank Account Encryption**: `BankEncryptionService.java` encrypts account numbers with AES-256-GCM (12-byte random IV + 128-bit tag, SHA-256 derived key) and masks display values (`•••• •••• •••• 1234`).
-- **External key required**: runtime key defaults have been removed. Supply `BANK_ENCRYPTION_KEY` externally; existing installations must keep their exact existing key. The cipher and records are unchanged. Rotation requires a separate approved data/key migration; synthetic test keys must never be used for real data.
-- **Logging**: Secrets, OTPs, and full bank account numbers must never be logged (`VerificationProperties.toString()` redacts `otpHashKey`).
+The application source includes applicant, verification, document, bank-detail, authentication, payment and security-event data paths. Do not use production personal data in tests, screenshots, logs, reports, or examples.
+
+## Configuration and operational controls
+
+Environment-driven settings cover document upload enablement/storage/retention, document types and policy notices, bank encryption, OTP, database connectivity, payment credentials, and session cookies. Exact variable names are listed in [CI/CD handover](../11-deployment/ci-cd-handover.md); values must remain in an approved secret manager.
+
+The repository does not establish a management-approved lawful purpose, collection minimum, retention schedule, deletion workflow, data-subject process, or authorized personnel roster. These remain **Pending Management Confirmation**. Do not infer policy from defaults or configuration names.
+
+## Status
+
+Formal security review is **NOT ASSESSED**. Production privacy/compliance, encryption key lifecycle, access audit, backup protection, and deletion behavior have not been independently verified. See [pending decisions](../02-requirements/pending-business-decisions.md) and [SECURITY.md](../../SECURITY.md).

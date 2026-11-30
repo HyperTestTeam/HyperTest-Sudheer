@@ -15,17 +15,17 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 @Configuration
 public class WebConfiguration implements WebMvcConfigurer {
 
-	private final String allowedOrigin;
+	private final CorsOriginPolicy originPolicy;
 
 	public WebConfiguration(@Value("${app.cors.allowed-origin:http://localhost:5173}") String allowedOrigin) {
-		this.allowedOrigin = allowedOrigin;
+		this.originPolicy = new CorsOriginPolicy(allowedOrigin);
 	}
 
 	/** Session filters can finish a request before MVC sees it, including expected 401s. */
 	@Bean
 	public FilterRegistrationBean<CorsFilter> applicantCorsFilter() {
 		CorsConfiguration cors = new CorsConfiguration();
-		cors.setAllowedOrigins(List.of(allowedOrigin));
+		cors.setAllowedOriginPatterns(originPolicy.allowedOriginPatterns());
 		cors.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
 		cors.setAllowedHeaders(List.of("Content-Type", "X-Zaylope-Request", "Authorization", "X-Admin-Token"));
 		cors.setExposedHeaders(List.of("Retry-After"));
@@ -40,7 +40,7 @@ public class WebConfiguration implements WebMvcConfigurer {
 	@Override
 	public void addCorsMappings(CorsRegistry registry) {
 		registry.addMapping("/api/v1/**")
-				.allowedOrigins(allowedOrigin)
+				.allowedOriginPatterns(originPolicy.allowedOriginPatterns().toArray(String[]::new))
 				.allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
 				.allowedHeaders("Content-Type", "X-Zaylope-Request", "Authorization", "X-Admin-Token")
                 .exposedHeaders("Retry-After")

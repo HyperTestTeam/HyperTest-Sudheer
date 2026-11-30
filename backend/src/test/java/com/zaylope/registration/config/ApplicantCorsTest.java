@@ -21,8 +21,11 @@ class ApplicantCorsTest {
     private static final String PATH = "/api/v1/applicants/me/verification/status";
     private final WebConfiguration config = new WebConfiguration(ORIGIN);
     private final ApplicantSessionService sessions = mock(ApplicantSessionService.class);
+    private final com.zaylope.registration.credentials.ApplicantPasswordCredentialRepository passwordCredentials =
+            mock(com.zaylope.registration.credentials.ApplicantPasswordCredentialRepository.class);
     private final ApplicantSessionFilter sessionFilter = new ApplicantSessionFilter(sessions,
-            new ApplicantSessionProperties("ZAYLOPE_APPLICANT", Duration.ofMinutes(30), false), new ObjectMapper());
+            new ApplicantSessionProperties("ZAYLOPE_APPLICANT", Duration.ofMinutes(30), false), new ObjectMapper(), passwordCredentials,
+            new com.zaylope.registration.credentials.PasswordCreationConfiguration.PasswordCreationFeature(false));
 
     private MockHttpServletResponse request(String method, String origin, Cookie cookie) throws Exception {
         MockHttpServletRequest request = new MockHttpServletRequest(method, PATH);
@@ -63,11 +66,14 @@ class ApplicantCorsTest {
     }
 
     @Test void activeSessionStillPassesValidation() throws Exception {
-        when(sessions.findActiveApplicantId("active")).thenReturn(Optional.of(42L));
-        var response = request("GET", ORIGIN, new Cookie("ZAYLOPE_APPLICANT", "active"));
+        String token = "a".repeat(43);
+        when(sessions.findActiveSession(token)).thenReturn(Optional.of(
+                new com.zaylope.registration.session.ApplicantAccessSessionRepository.ActiveSessionProjection(
+                        42L, com.zaylope.registration.session.ApplicantSessionScope.AUTHENTICATED)));
+        var response = request("GET", ORIGIN, new Cookie("ZAYLOPE_APPLICANT", token));
         assertEquals(200, response.getStatus());
         assertEquals(ORIGIN, response.getHeader("Access-Control-Allow-Origin"));
-        verify(sessions).findActiveApplicantId("active");
+        verify(sessions).findActiveSession(token);
     }
 
     @Test void preflightSupportsCredentialedClientHeadersWithoutSession() throws Exception {
@@ -84,5 +90,35 @@ class ApplicantCorsTest {
         assertEquals(403, response.getStatus());
         assertNull(response.getHeader("Access-Control-Allow-Origin"));
         verifyNoInteractions(sessions);
+    }
+
+    @Test void supportsMultipleNormalizedAndPatternOrigins() throws Exception {
+        String multiOrigin = "http://localhost:5173, https://hyper-test-sudheer.vercel.app/, https://*.vercel.app";
+        WebConfiguration multiConfig = new WebConfiguration(multiOrigin);
+        ApplicantRequestSecurityFilter securityFilter = new ApplicantRequestSecurityFilter(multiOrigin);
+
+        MockHttpServletRequest preflight = new MockHttpServletRequest("OPTIONS", PATH);
+        preflight.setServletPath(PATH);
+        preflight.addHeader("Origin", "https://hyper-test-sudheer.vercel.app");
+        preflight.addHeader("Access-Control-Request-Method", "POST");
+        preflight.addHeader("Access-Control-Request-Headers", "content-type,x-zaylope-request");
+        MockHttpServletResponse preflightRes = new MockHttpServletResponse();
+        multiConfig.applicantCorsFilter().getFilter().doFilter(preflight, preflightRes,
+                (req, res) -> securityFilter.doFilter(req, res, new MockFilterChain()));
+
+        assertEquals(200, preflightRes.getStatus());
+        assertEquals("https://hyper-test-sudheer.vercel.app", preflightRes.getHeader("Access-Control-Allow-Origin"));
+        assertEquals("true", preflightRes.getHeader("Access-Control-Allow-Credentials"));
+
+        MockHttpServletRequest write = new MockHttpServletRequest("POST", PATH);
+        write.setServletPath(PATH);
+        write.addHeader("Origin", "https://preview-123.vercel.app");
+        write.addHeader("X-Zaylope-Request", "1");
+        MockHttpServletResponse writeRes = new MockHttpServletResponse();
+        multiConfig.applicantCorsFilter().getFilter().doFilter(write, writeRes,
+                (req, res) -> securityFilter.doFilter(req, res, new MockFilterChain()));
+
+        assertEquals(200, writeRes.getStatus());
+        assertEquals("https://preview-123.vercel.app", writeRes.getHeader("Access-Control-Allow-Origin"));
     }
 }

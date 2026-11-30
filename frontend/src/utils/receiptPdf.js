@@ -40,9 +40,11 @@ export function buildReceiptPdfBytes(membership = {}) {
     throw new Error('Verified payment details are required to generate a receipt.');
   }
 
-  const amountPaise = Number(membership?.amountPaise || 59900);
+  const amountPaise = Number(membership?.amountPaise);
   const currency = membership?.currency || 'INR';
-  const formattedFee = `${currency} ${Math.round(amountPaise / 100)}`;
+  const formattedFee = Number.isFinite(amountPaise) && amountPaise > 0
+    ? `${currency} ${Math.round(amountPaise / 100)}`
+    : '—';
   const memberName = (membership?.applicantName || '').trim() || 'ZayloPe Member';
   const affiliateId = membership?.affiliateId || '—';
   const activatedAt = formatDate(membership?.activatedAt);

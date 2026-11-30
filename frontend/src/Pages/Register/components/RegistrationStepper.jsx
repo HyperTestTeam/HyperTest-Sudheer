@@ -13,13 +13,15 @@ export default function RegistrationStepper({
   maxAllowedStep = currentStep,
   onStepClick,
   disabled = false,
+  ariaLabel = 'Registration steps',
+  progressLabel = 'Registration progress',
 }) {
   const totalSteps = steps.length;
   const clampedCurrent = Math.min(Math.max(1, currentStep), totalSteps);
   const currentLabel = steps[clampedCurrent - 1] || '';
 
   return (
-    <nav className="zp-segment-stepper" aria-label="Registration steps">
+    <nav className="zp-segment-stepper" aria-label={ariaLabel}>
       <div className="zp-segment-header">
         <span className="zp-segment-counter">
           Step {clampedCurrent} of {totalSteps}
@@ -30,7 +32,7 @@ export default function RegistrationStepper({
       <div
         className="zp-sr-progress"
         role="progressbar"
-        aria-label="Registration progress"
+        aria-label={progressLabel}
         aria-valuenow={clampedCurrent}
         aria-valuemin={1}
         aria-valuemax={totalSteps}

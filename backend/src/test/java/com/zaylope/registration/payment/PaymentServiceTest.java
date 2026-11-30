@@ -97,10 +97,10 @@ class PaymentServiceTest {
 				membershipRepository,
 				new ObjectMapper());
 	}
-
 	private Applicant eligibleSubmittedApplicant() {
 		Applicant applicant = new Applicant("Jane Doe", "+919876543210", "jane@example.com");
 		applicant.markMobileVerified(NOW);
+		applicant.markEmailVerified(NOW);
 		applicant.recordPrivacyConsent(NOW, "onboarding-v1");
 		applicant.markRegistrationSubmitted(NOW);
 		return applicant;
@@ -147,11 +147,13 @@ class PaymentServiceTest {
 
 		Applicant unsubmitted = new Applicant("Unsubmitted", "+919876543212", "d@example.com");
 		unsubmitted.markMobileVerified(NOW);
+		unsubmitted.markEmailVerified(NOW);
 		when(applicantRepository.findByIdForUpdate(4L)).thenReturn(Optional.of(unsubmitted));
 		assertThrows(ApplicationNotSubmittedException.class, () -> paymentService.createOrderForApplicant(4L));
 
 		Applicant noConsent = new Applicant("NoConsent", "+919876543213", "c@example.com");
 		noConsent.markMobileVerified(NOW);
+		noConsent.markEmailVerified(NOW);
 		noConsent.markRegistrationSubmitted(NOW);
 		when(applicantRepository.findByIdForUpdate(5L)).thenReturn(Optional.of(noConsent));
 		assertThrows(OnboardingConsentRequiredException.class, () -> paymentService.createOrderForApplicant(5L));
@@ -163,6 +165,7 @@ class PaymentServiceTest {
 
 		Applicant incompleteDetails = new Applicant("   ", "+919876543214", "inc@example.com");
 		incompleteDetails.markMobileVerified(NOW);
+		incompleteDetails.markEmailVerified(NOW);
 		incompleteDetails.recordPrivacyConsent(NOW, "onboarding-v1");
 		incompleteDetails.markRegistrationSubmitted(NOW);
 		when(applicantRepository.findByIdForUpdate(7L)).thenReturn(Optional.of(incompleteDetails));

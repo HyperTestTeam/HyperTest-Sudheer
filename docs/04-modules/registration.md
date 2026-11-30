@@ -1,25 +1,14 @@
-# Registration Module
+# Applicant registration
 
-- **Overview & Purpose**: Captures applicant full name, Indian mobile (`+91`), and email address; creates a draft applicant and issues an `ONBOARDING` session (`BR-02`, `FR-02`).
-- **Frontend**: `frontend/src/Pages/Register/Register.jsx`, `RegistrationStepper.jsx`, `FormControls.jsx`.
-- **Backend**: `ApplicantController.java` (`POST /api/v1/applicants/register`), `ApplicantServiceImpl.java`, `ApplicantRegistrationWriter.java`, `EmailContactPolicy.java`, `ApplicantRepository.java`, `ApplicantRegistrationLockRepository.java`.
-- **Database**: `applicants`, `applicant_registration_locks`.
-- **Workflow**:
-  ```mermaid
-  sequenceDiagram
-      participant U as Applicant
-      participant FE as Register.jsx
-      participant Svc as ApplicantServiceImpl
-      participant W as ApplicantRegistrationWriter
-      participant DB as MySQL
-      U->>FE: Submit name, mobile, email
-      FE->>Svc: POST /api/v1/applicants/register
-      Svc->>Svc: EmailContactPolicy + DNS preflight (outside TX)
-      Svc->>W: register(request) [@Transactional]
-      W->>W: emailContactPolicy.normalizeNewContact()
-      W->>DB: Pessimistic lock on mobile & email keys
-      W->>DB: Save Applicant + Lock
-      W-->>FE: 201 Created + ZAYLOPE_ONBOARDING cookie
-  ```
-- **Test Evidence**: `EmailAdmissionBoundaryTest` (4/4 passed), `ApplicantRegistrationWriterTest` (6/6 passed).
-- **Status**: **Implemented and verified**.
+Registration is implemented through applicant registration, registration-state, submission, and verification APIs. The frontend routes and form components are listed in [feature traceability](../03-architecture/feature-traceability.md).
+
+## Flow
+
+1. Create an applicant registration.
+2. Read or update the current applicant's registration state.
+3. Complete required contact-verification steps using the configured OTP delivery path.
+4. Submit the registration and use server responses to determine subsequent access.
+
+The exact required fields, eligibility policy, review time, approval criteria, and membership consequences require management confirmation. Do not imply that submission guarantees approval or membership. Provider configuration and runtime behavior are unverified in this documentation-only task.
+
+See [OTP verification](otp-verification.md), [API reference](../06-api/api-reference.md), and [pending decisions](../02-requirements/pending-business-decisions.md).

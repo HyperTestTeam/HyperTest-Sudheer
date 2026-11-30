@@ -1,18 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Pencil, Check, X } from 'lucide-react';
-import {
-  MOBILE_MESSAGE,
-  normalizePhoneInputValue,
-} from '../../../utils/validation';
+import { Pencil, X } from 'lucide-react';
+import { normalizePhoneInputValue } from '../../../utils/validation';
+import indianFlag from '../../../assets/indian-flag.svg';
 import './FormControls.css';
 
-/**
- * Reusable accessible input with reference-inspired lightweight CSS validation animation:
- * - Focus: 180ms emerald border + focus ring
- * - Editing: calm pencil indicator during active keystrokes (stops quickly when paused)
- * - Valid format: 350ms left-to-right green sweep + soft green surface (#E6FBE0) + checkmark badge
- * - Invalid format: soft pink surface (#FFF0F1) + red cross badge + inline alert text
- */
+/** Shared labeled input with keyboard focus feedback and inline validation messages. */
 export function FormInput({
   id,
   label,
@@ -32,7 +24,9 @@ export function FormInput({
   autoComplete,
   required = false,
   disabled = false,
+  wrapperClassName = '',
   helperText,
+  labelAction,
   suggestion,
   onApplySuggestion,
   inputMode,
@@ -94,14 +88,17 @@ export function FormInput({
 
   return (
     <div className={fieldStateClass}>
-      <label htmlFor={id} className="zp-field-label">
-        <span>{label}</span>
-        {required && <span className="zp-required-star" aria-hidden="true">*</span>}
-      </label>
+      <div className="zp-field-label-row">
+        <label htmlFor={id} className="zp-field-label">
+          <span>{label}</span>
+          {required && <span className="zp-required-star" aria-hidden="true">*</span>}
+        </label>
+        {labelAction && <div className="zp-field-label-action">{labelAction}</div>}
+      </div>
 
       <div
         className={`zp-input-wrapper ${leadingIcon ? 'has-leading-icon' : ''} ${prefix ? 'has-prefix' : ''
-          } ${suffix ? 'has-suffix' : ''}`}
+          } ${suffix ? 'has-suffix' : ''} ${wrapperClassName}`.trim()}
       >
         {/* Background sweep animation layer (always behind input text at z-index 0) */}
         <span className="zp-input-valid-fill" aria-hidden="true" />
@@ -147,9 +144,6 @@ export function FormInput({
           <span className={`zp-status-dot zp-dot-pencil ${showPencil ? 'is-visible' : ''}`}>
             <Pencil size={14} strokeWidth={2.2} />
           </span>
-          <span className={`zp-status-dot zp-dot-valid ${isValid ? 'is-visible' : ''}`}>
-            <Check size={13} strokeWidth={2.75} />
-          </span>
           <span className={`zp-status-dot zp-dot-error ${isInvalid ? 'is-visible' : ''}`}>
             <X size={13} strokeWidth={2.75} />
           </span>
@@ -185,48 +179,41 @@ export function FormInput({
 
 export const AnimatedInput = FormInput;
 
-export function PhoneInput({
+export function IndianMobileInput({
+  label = 'Mobile number',
   value = '',
   onChange,
-  onRejectedInput,
-  error,
-  name,
-  leadingIcon,
+  name = 'mobile_number',
   ...props
 }) {
-  const [rejectedValue, setRejectedValue] = useState(null);
-  const inputError = rejectedValue === value ? MOBILE_MESSAGE : '';
-
-  const handlePhoneChange = (e) => {
-    const nextValue = normalizePhoneInputValue(e.target.value);
-    if (nextValue === null) {
-      setRejectedValue(value);
-      onRejectedInput?.(MOBILE_MESSAGE);
-      return;
-    }
-    setRejectedValue(null);
-    onRejectedInput?.('');
+  const displayValue = normalizePhoneInputValue(value) ?? value;
+  const handleMobileChange = (e) => {
     onChange?.({
       target: {
-        name: name || 'mobile_number',
-        value: nextValue,
+        name,
+        value: normalizePhoneInputValue(e.target.value),
       },
     });
   };
 
   return (
     <FormInput
-      type="tel"
-      inputMode="numeric"
-      prefix="+91"
-      leadingIcon={leadingIcon}
-      autoComplete="tel-national"
-      name={name}
-      value={value}
-      onChange={handlePhoneChange}
-      error={inputError || error}
       {...props}
-      maxLength={undefined}
+      label={label}
+      name={name}
+      value={displayValue}
+      onChange={handleMobileChange}
+      type="tel"
+      inputMode="tel"
+      autoComplete="tel-national"
+      aria-label={`${label}, India country code +91`}
+      prefix={
+        <span className="zp-indian-mobile-prefix-content">
+          <img className="zp-indian-flag" src={indianFlag} alt="" aria-hidden="true" />
+          <span aria-hidden="true">+91</span>
+        </span>
+      }
+      wrapperClassName="zp-indian-mobile-input-wrapper"
     />
   );
 }

@@ -31,6 +31,16 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class ApplicantVerificationServiceTest {
 
+	@Test void trustedSubmittedApplicantCanProveRemainingContactWithoutChangingIt() {
+		applicant.markEmailVerified(NOW, Applicant.EMAIL_METHOD_OTP);
+		applicant.markRegistrationSubmitted(NOW);
+		service.sendMobileCode(APPLICANT_ID);
+		assertFalse(applicant.isMobileVerified());
+		service.verifyMobileCode(APPLICANT_ID, sentMobileCode);
+		assertTrue(applicant.isMobileVerified()); assertTrue(applicant.isTrustedEmailVerified());
+		assertEquals("+919876543210", applicant.getMobileNumber());
+	}
+
 	private static final long APPLICANT_ID = 7L;
 	private static final Instant NOW = Instant.parse("2026-11-19T05:00:00Z");
 	private static final String HASH_KEY = "local-test-key-with-at-least-32-bytes";
@@ -69,6 +79,7 @@ class ApplicantVerificationServiceTest {
 				hasher,
 				Clock.fixed(NOW, ZoneOffset.UTC), org.mockito.Mockito.mock(OtpAbuseGuard.class));
 		when(applicantRepository.findByIdForUpdate(APPLICANT_ID)).thenReturn(Optional.of(applicant));
+		lenient().when(applicantRepository.findById(APPLICANT_ID)).thenReturn(Optional.of(applicant));
 		lenient().when(codeRepository.findByApplicantAndChannelForUpdate(
 				APPLICANT_ID, ApplicantVerificationChannel.MOBILE))
 				.thenAnswer(invocation -> Optional.ofNullable(
@@ -77,6 +88,12 @@ class ApplicantVerificationServiceTest {
 				APPLICANT_ID, ApplicantVerificationChannel.EMAIL))
 				.thenAnswer(invocation -> Optional.ofNullable(
 						challenges.get(ApplicantVerificationChannel.EMAIL)));
+		lenient().when(codeRepository.findByApplicantApplicantIdAndChannel(
+				APPLICANT_ID, ApplicantVerificationChannel.MOBILE))
+				.thenAnswer(invocation -> Optional.ofNullable(challenges.get(ApplicantVerificationChannel.MOBILE)));
+		lenient().when(codeRepository.findByApplicantApplicantIdAndChannel(
+				APPLICANT_ID, ApplicantVerificationChannel.EMAIL))
+				.thenAnswer(invocation -> Optional.ofNullable(challenges.get(ApplicantVerificationChannel.EMAIL)));
 		lenient().when(codeRepository.saveAndFlush(any(ApplicantVerificationCode.class)))
 				.thenAnswer(invocation -> {
 					ApplicantVerificationCode challenge = invocation.getArgument(0);
@@ -115,6 +132,26 @@ class ApplicantVerificationServiceTest {
 		assertThrows(OtpAlreadyUsedException.class,
 				() -> service.verifyMobileCode(APPLICANT_ID, sentMobileCode));
 	}
+    @Test void registrationMobileAcceptsTheRandomCodeCapturedByExistingMockAdapter() {
+        var capture = new DevelopmentOtpDelivery(Clock.fixed(NOW, ZoneOffset.UTC), false);
+        var mockService = new ApplicantVerificationService(applicantRepository, codeRepository, properties(true,true),
+            capture,capture,hasher,Clock.fixed(NOW,ZoneOffset.UTC),org.mockito.Mockito.mock(OtpAbuseGuard.class));
+        mockService.sendMobileCode(APPLICANT_ID);
+        String code=capture.peekLatestForTesting(applicant.getMobileNumber()).orElseThrow().code();
+        assertTrue(code.matches("[0-9]{6}"));
+        assertTrue(mockService.verifyMobileCode(APPLICANT_ID,code).mobileVerified());
+        assertThrows(OtpAlreadyUsedException.class,()->mockService.verifyMobileCode(APPLICANT_ID,code));
+    }
+    @Test void registrationEmailAcceptsTheRandomCodeCapturedByExistingMockAdapter() {
+        var capture = new DevelopmentOtpDelivery(Clock.fixed(NOW, ZoneOffset.UTC), false);
+        var mockService = new ApplicantVerificationService(applicantRepository, codeRepository, properties(true,true),
+            capture,capture,hasher,Clock.fixed(NOW,ZoneOffset.UTC),org.mockito.Mockito.mock(OtpAbuseGuard.class));
+        mockService.sendEmailCode(APPLICANT_ID);
+        String code=capture.peekLatestForTesting(applicant.getEmail()).orElseThrow().code();
+        assertTrue(code.matches("[0-9]{6}"));
+        assertTrue(mockService.verifyEmailCode(APPLICANT_ID,code).emailVerified());
+        assertThrows(OtpAlreadyUsedException.class,()->mockService.verifyEmailCode(APPLICANT_ID,code));
+    }
 
 	@Test
 	void emailOnlyVerificationSendsOnlyEmailAndLeavesMobileUnverified() {
@@ -139,21 +176,18 @@ class ApplicantVerificationServiceTest {
 	}
 
 	@Test
-	void switchingChannelInvalidatesOutstandingChallengeOnPreviousChannel() {
+	void switchingChannelPreservesIndependentOutstandingChallenge() {
 		service.sendMobileCode(APPLICANT_ID);
 		String oldMobileCode = sentMobileCode;
-		lenient().when(applicantRepository.findById(APPLICANT_ID)).thenReturn(Optional.of(applicant));
-
 		VerificationStateResponse switchedState = service.switchChannel(APPLICANT_ID, ApplicantVerificationChannel.EMAIL);
 		assertFalse(switchedState.contactVerified());
-		assertEquals("INVALIDATED", challenges.get(ApplicantVerificationChannel.MOBILE).getStatus());
-		assertThrows(OtpAlreadyUsedException.class,
-				() -> service.verifyMobileCode(APPLICANT_ID, oldMobileCode));
+		assertEquals("ACTIVE", challenges.get(ApplicantVerificationChannel.MOBILE).getStatus());
+		assertTrue(service.verifyMobileCode(APPLICANT_ID, oldMobileCode).mobileVerified());
 
 		service.sendEmailCode(APPLICANT_ID);
 		ApplicantVerificationStatusResponse verified = service.verifyEmailCode(APPLICANT_ID, sentEmailCode);
 		assertTrue(verified.emailVerified());
-		assertFalse(verified.mobileVerified());
+		assertTrue(verified.mobileVerified());
 		assertTrue(verified.contactVerified());
 	}
 
@@ -172,6 +206,11 @@ class ApplicantVerificationServiceTest {
 		assertThrows(OtpAttemptLimitExceededException.class,
 				() -> service.verifyMobileCode(APPLICANT_ID, sentMobileCode));
 		assertFalse(applicant.isMobileVerified());
+		var state = service.verificationState(APPLICANT_ID).mobile();
+		assertEquals("LOCKED", state.challengeStatus());
+		assertEquals(0, state.remainingAttempts());
+		assertEquals(NOW.plus(Duration.ofMinutes(15)), state.lockedUntil());
+		assertThrows(OtpRateLimitException.class, () -> service.sendMobileCode(APPLICANT_ID));
 	}
 
 	@Test
@@ -284,8 +323,8 @@ class ApplicantVerificationServiceTest {
 				emailEnabled,
 				HASH_KEY,
 				Duration.ofMinutes(5),
-				Duration.ofSeconds(60),
-				Duration.ofHours(1),
+				Duration.ofSeconds(30),
+				Duration.ofMinutes(15),
 				5,
 				5);
 	}

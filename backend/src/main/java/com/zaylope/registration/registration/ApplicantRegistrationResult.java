@@ -1,4 +1,4 @@
 package com.zaylope.registration.registration;
 
-public record ApplicantRegistrationResult(ApplicantRegistrationResponse response, String sessionToken) {
+public record ApplicantRegistrationResult(ApplicantRegistrationResponse response) {
 }

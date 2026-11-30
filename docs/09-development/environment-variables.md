@@ -1,16 +1,22 @@
-# Environment Variables
+# Environment configuration
 
-From `.env.example` and `application.properties`:
+This repository uses environment variables for local and deployment configuration. Copy only safe templates, keep real values out of Git, logs and screenshots, and do not assume that a checked-in default is appropriate for production.
 
-| Variable | Purpose | Required (Prod) | Safe Example |
-| --- | --- | --- | --- |
-| `SPRING_PROFILES_ACTIVE` | Active Spring profile (`dev` / `prod`) | Yes | `prod` |
-| `DB_URL` | MySQL JDBC URL | Yes | `jdbc:mysql://host:3306/zaylope?sslMode=REQUIRED` |
-| `DB_USERNAME` / `DB_PASSWORD` | MySQL credentials | Yes | `<db-user>` / `<db-password>` |
-| `BANK_ENCRYPTION_KEY` | AES-256-GCM key for bank numbers | Yes | `<32+-byte-random-secret>` |
-| `OTP_HASH_KEY` | Keyed hash secret for OTPs | Yes | `<32+-byte-random-secret>` |
-| `APPLICANT_SESSION_SECURE_COOKIE` | `Secure` flag on session cookies | Yes (`true`) | `true` |
-| `APP_CORS_ALLOWED_ORIGIN` | Allowed frontend origin | Yes | `https://app.zaylope.com` |
-| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Google OAuth2 credentials | Yes | `<google-client-id>` |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD` | Email OTP SMTP config | Yes | `smtp.example.com`, `587` |
-| `MOBILE_OTP_ENABLED`, `EMAIL_OTP_ENABLED` | Enable OTP channels | Yes | `true` |
+## Frontend
+
+`frontend/.env.example` documents: `VITE_API_BASE_URL`, `VITE_GOOGLE_CLIENT_ID`, `VITE_ENABLE_PASSWORD_CREATION`, `VITE_ENABLE_PASSWORD_LOGIN`, `VITE_ENABLE_PASSWORD_RECOVERY`, `VITE_PASSWORD_MIN_LENGTH`, `VITE_ZAYLO_SHOP_URL`, `VITE_ZAYLO_STORE_DOMAINS`.
+
+Vite client variables are bundled into browser code; never place secrets in `VITE_*`.
+
+## Backend
+
+Current configuration names include:
+
+- Core: `SPRING_PROFILES_ACTIVE`, `SERVER_PORT`, `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `DB_POOL_MAX_SIZE`, `DB_POOL_MIN_IDLE`, `APP_CORS_ALLOWED_ORIGIN`.
+- Sessions/OTP: `APPLICANT_SESSION_SECURE_COOKIE`, `APPLICANT_ONBOARDING_LIFETIME`, `PENDING_RESERVATION_TTL`, `OTP_HASH_KEY`, `EMAIL_OTP_ENABLED`, `MOBILE_OTP_ENABLED`, `OTP_MOCK_DELIVERY`, `OTP_MOCK_CONSOLE_ENABLED`, `OTP_MOCK_LOCAL_APPLICATION`, `OTP_MOCK_SYNTHETIC_ACCOUNTS`.
+- Providers: `SMTP_FROM`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_HEALTH_ENABLED`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`.
+- Passwords: `PASSWORD_CREATION_ENABLED`, `PASSWORD_LOGIN_ENABLED`, `PASSWORD_RECOVERY_ENABLED`, `PASSWORD_MIN_LENGTH`, `PASSWORD_LOGIN_ACCOUNT_LIMIT`, `PASSWORD_LOGIN_BASE_COOLDOWN`, `PASSWORD_LOGIN_DIAGNOSTICS_ENABLED`, `PASSWORD_LOGIN_IDENTIFIER_LIMIT`, `PASSWORD_LOGIN_IP_LIMIT`, `PASSWORD_LOGIN_MAX_COOLDOWN`, `PASSWORD_LOGIN_WINDOW`, `PASSWORD_SHORT_STANDALONE_APPROVED`.
+- Payments/bank: `RAZORPAY_AMOUNT_PAISE`, `RAZORPAY_API_URL`, `RAZORPAY_CURRENCY`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_MOCK_GATEWAY`, `RAZORPAY_WEBHOOK_SECRET`, `BANK_ENCRYPTION_KEY`.
+- Documents: `DOCUMENT_AUTHORIZED_PERSONNEL`, `DOCUMENT_COLLECTION_PURPOSE`, `DOCUMENT_DELETION_POLICY`, `DOCUMENT_OPTIONAL_TYPES`, `DOCUMENT_PRIVACY_NOTICE`, `DOCUMENT_PRIVACY_NOTICE_VERSION`, `DOCUMENT_REQUIRED_TYPES`, `DOCUMENT_RETENTION_CRON`, `DOCUMENT_RETENTION_PERIOD`, `DOCUMENT_RETENTION_POLICY`, `DOCUMENT_STORAGE_DIRECTORY`, `DOCUMENT_UPLOADS_ENABLED`.
+
+See source defaults/requiredness in `backend/src/main/resources/application.properties`; confirm profile and provider behavior before use. Values are intentionally omitted. See [CI/CD handover](../11-deployment/ci-cd-handover.md) for deployment concerns.

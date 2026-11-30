@@ -97,6 +97,45 @@
   outline-offset: 2px;
 }
 
+.zp-registration-conflict {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--zp-error-border);
+  border-radius: var(--zp-control-radius);
+  background: var(--zp-error-bg);
+  color: var(--zp-error);
+  font-size: 13.5px;
+  line-height: 1.4;
+  text-align: left;
+}
+
+.zp-registration-conflict p {
+  margin: 0;
+}
+
+.zp-registration-conflict-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.zp-registration-conflict-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  color: var(--zp-accent-text);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.zp-registration-conflict-link:focus-visible {
+  outline: var(--zp-focus-outline);
+  outline-offset: 2px;
+}
+
 /* Verification Step & Method Selector */
 .zp-verification-container {
   display: flex;
@@ -445,5 +484,215 @@
 
   .zp-draft-summary-value {
     text-align: left;
+  }
+}
+
+/* Compact Registration Card & Aligned Form Layout */
+.zp-auth-card-register {
+  max-width: 460px;
+  padding: 20px 24px;
+}
+
+.zp-auth-card-register .zp-auth-card-title {
+  font-size: 28px;
+}
+
+.zp-auth-card-register .zp-input-wrapper {
+  min-height: 48px;
+  border-radius: 10px;
+}
+
+.zp-auth-card-register .zp-primary-button,
+.zp-auth-card-register .zp-step-actions .zp-primary-button {
+  width: 100%;
+  min-height: 48px;
+  height: 48px;
+}
+
+@media (max-width: 540px) {
+  .zp-auth-card-register {
+    padding: 20px;
+  }
+
+  .zp-auth-card-register .zp-auth-card-title {
+    font-size: 24px;
+  }
+}
+
+/* Compact Vertical Height Refinements for /register */
+.zp-auth-card-register {
+  max-width: 460px;
+  padding: 24px;
+}
+
+.zp-auth-card-register .zp-auth-card-logo {
+  margin-bottom: 10px;
+}
+
+.zp-auth-card-register .zp-auth-card-logo img,
+.zp-auth-card-register .zp-auth-card-logo svg {
+  height: 32px;
+  width: auto;
+}
+
+.zp-auth-card-register .zp-auth-card-heading {
+  margin-bottom: 14px;
+}
+
+.zp-auth-card-register .zp-auth-card-title {
+  font-size: 26px;
+}
+
+.zp-auth-card-register .zp-form-column {
+  gap: 12px;
+}
+
+.zp-auth-card-register .zp-form-field {
+  margin-bottom: 0;
+}
+
+.zp-auth-card-register .zp-account-form form > .zp-form-field + .zp-form-field {
+  margin-top: 12px;
+}
+
+.zp-auth-card-register .zp-account-form form > .zp-step-actions {
+  margin-top: 16px;
+}
+
+.zp-auth-card-register .zp-auth-card-heading {
+  margin-bottom: 8px;
+}
+
+.zp-auth-card-register .zp-auth-card-logo {
+  margin-bottom: 4px;
+}
+
+.zp-auth-card-register .zp-auth-card-logo .brand {
+  min-height: 36px;
+  font-size: 22px;
+}
+
+.zp-auth-card-register .zp-auth-card-logo .brand-mark {
+  width: 28px;
+  height: 28px;
+}
+
+.zp-auth-card-register .zp-auth-card-title {
+  margin-bottom: 2px;
+  font-size: 24px;
+}
+
+.zp-auth-card-register .zp-auth-card-subtitle {
+  font-size: 13.5px;
+  line-height: 1.35;
+}
+
+.zp-auth-card-register .zp-auth-divider {
+  margin: 10px 0;
+}
+
+.zp-auth-card-register .zp-step-actions {
+  margin-top: 16px;
+  gap: 10px;
+}
+
+.zp-auth-card-register .zp-login-switch-prompt {
+  margin-top: 8px;
+}
+
+.zp-auth-card-register .zp-account-login-prompt {
+  margin-top: 16px;
+}
+
+.zp-rate-limit-alert {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 8px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--zp-warning-border);
+  border-radius: var(--zp-control-radius);
+  background: var(--zp-warning-bg);
+  color: var(--zp-warning);
+  font-size: 13.5px;
+  line-height: 1.4;
+  text-align: left;
+}
+
+@media (max-width: 540px) {
+  .zp-auth-card-register {
+    padding: 20px;
+  }
+
+  .zp-auth-card-register .zp-auth-card-title {
+    font-size: 24px;
+  }
+
+  .zp-auth-card-register .zp-input-wrapper {
+    min-height: 48px;
+    height: 48px;
+  }
+}
+
+@media (min-width: 601px) and (max-height: 800px) {
+  .zp-auth-shell.zp-auth-register .zp-auth-topbar {
+    padding-block: 4px 0;
+  }
+
+  .zp-auth-shell.zp-auth-register .zp-auth-main {
+    padding-block: 2px 4px;
+  }
+
+  .zp-auth-shell.zp-auth-register .zp-auth-card-register {
+    padding-block: 16px;
+  }
+
+  .zp-auth-shell.zp-auth-register .zp-auth-card-heading {
+    margin-bottom: 4px;
+  }
+
+  .zp-auth-shell.zp-auth-register .zp-auth-card-logo {
+    margin-bottom: 2px;
+  }
+
+  .zp-auth-shell.zp-auth-register .zp-segment-stepper {
+    margin-bottom: 6px;
+  }
+
+  .zp-auth-shell.zp-auth-register .zp-segment-header {
+    margin-bottom: 3px;
+  }
+
+  .zp-auth-shell.zp-auth-register .zp-segment-pill {
+    min-height: 16px;
+    padding-block: 4px;
+  }
+
+  .zp-auth-shell.zp-auth-register .zp-account-form {
+    gap: 8px;
+  }
+
+  .zp-auth-shell.zp-auth-register .zp-auth-divider {
+    margin-block: 6px;
+  }
+
+  .zp-auth-shell.zp-auth-register .zp-account-form form > .zp-form-field + .zp-form-field {
+    margin-top: 8px;
+  }
+
+  .zp-auth-shell.zp-auth-register .zp-account-form form > .zp-step-actions {
+    margin-top: 8px;
+  }
+
+  .zp-auth-shell.zp-auth-register .zp-account-login-prompt {
+    margin-top: 4px;
+  }
+
+  .zp-auth-shell.zp-auth-register .zp-auth-footer {
+    margin-top: 0;
+  }
+
+  .zp-auth-shell.zp-auth-register .zp-auth-security-badge {
+    display: none;
   }
 }

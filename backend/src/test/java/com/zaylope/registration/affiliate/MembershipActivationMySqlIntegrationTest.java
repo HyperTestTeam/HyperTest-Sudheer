@@ -99,6 +99,9 @@ class MembershipActivationMySqlIntegrationTest {
 		registry.add("razorpay.webhook-secret", () -> WEBHOOK_SECRET);
 		registry.add("razorpay.amount-paise", () -> 59900L);
 		registry.add("razorpay.currency", () -> "INR");
+		registry.add("app.email-validation.allowlist-enabled", () -> false);
+		registry.add("app.email-validation.disposable-blocking-enabled", () -> false);
+		registry.add("app.email-validation.dns-enabled", () -> false);
 	}
 
 	@Autowired ApplicantRepository applicantRepository;

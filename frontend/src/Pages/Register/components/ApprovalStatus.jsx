@@ -3,7 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import API from '../../../Services/api';
 import { LoadingButton, SecondaryButton } from './FormControls';
 import MembershipSuccess from './MembershipSuccess';
-import { resolvePostAuthRoute } from '../../../utils/authRedirect';
+import { hasActiveMembership, resolvePostAuthRoute } from '../../../utils/authRedirect';
 import './ApprovalStatus.css';
 
 /**
@@ -60,7 +60,7 @@ export default function ApprovalStatus({
             setMembershipDetails(membershipRes.data);
           }
         } catch {
-          // Status payload still contains authoritative summary fields
+          setError('Unable to verify your active membership details. Please retry.');
         }
       }
     } catch (err) {
@@ -92,7 +92,9 @@ export default function ApprovalStatus({
               setMembershipDetails(membershipRes.data);
             }
           } catch {
-            // Status payload still contains authoritative summary fields
+            if (!ignore) {
+              setError('Unable to verify your active membership details. Please retry.');
+            }
           }
         }
       })
@@ -111,6 +113,14 @@ export default function ApprovalStatus({
       ignore = true;
     };
   }, []);
+
+  useEffect(() => {
+    if (
+      hasActiveMembership(membershipDetails)
+    ) {
+      navigate(resolvePostAuthRoute('DASHBOARD'), { replace: true });
+    }
+  }, [membershipDetails, navigate]);
 
   const handleRecoverActivation = async () => {
     if (activating) return;
@@ -159,7 +169,10 @@ export default function ApprovalStatus({
     );
   }
 
-  if (loading && !statusData) {
+  const statusReportsActive = statusData?.membershipStatus === 'ACTIVE' || Boolean(statusData?.affiliateId);
+  const membershipIsVerified = hasActiveMembership(membershipDetails);
+
+  if (loading && (!statusData || (statusReportsActive && !membershipIsVerified))) {
     return (
       <div className="zp-status-view zp-status-loading" aria-busy="true">
         <div className="zp-skeleton-badge" />
@@ -192,8 +205,31 @@ export default function ApprovalStatus({
 
   const isActive =
     !isRestricted &&
-    Boolean(affiliateId) &&
-    (membershipStatus === 'ACTIVE' || paymentStatus === 'PAID');
+    membershipIsVerified &&
+    hasActiveMembership(membershipDetails);
+
+  if (statusReportsActive && !membershipIsVerified) {
+    return (
+      <div className="zp-status-view" role="alert">
+        <div className="zp-status-header">
+          <h1 className="zp-status-title">Unable to verify your membership</h1>
+          <p className="zp-status-subtitle">
+            Your payment status is available, but we could not confirm the active membership details yet.
+          </p>
+          {error && <p role="status">{error}</p>}
+        </div>
+        <div className="zp-status-actions">
+          <SecondaryButton
+            type="button"
+            disabled={refreshing}
+            onClick={() => loadMembershipState(true)}
+          >
+            {refreshing ? 'Checking status…' : 'Retry membership check'}
+          </SecondaryButton>
+        </div>
+      </div>
+    );
+  }
 
   const isActivationRecovery =
     !isRestricted && !isActive && (paymentStatus === 'PAID' || paymentStatus === 'CAPTURED');

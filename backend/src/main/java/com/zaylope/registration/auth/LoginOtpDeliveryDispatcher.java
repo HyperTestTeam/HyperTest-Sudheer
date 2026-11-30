@@ -58,17 +58,36 @@ public class LoginOtpDeliveryDispatcher {
 
 		try {
 			if (event.channel() == ApplicantVerificationChannel.MOBILE) {
-				mobileDelivery.sendCode(event.destination(), event.code());
+				if (mobileDelivery instanceof com.zaylope.registration.verification.DevelopmentOtpDelivery dev) {
+					dev.sendCode(event.channel(), event.destination(), event.code(), event.purpose(), expiresAt.get());
+				} else {
+					mobileDelivery.sendCode(event.destination(), event.code());
+				}
 			} else {
-				emailDelivery.sendCode(event.destination(), event.code());
+				if (emailDelivery instanceof com.zaylope.registration.verification.DevelopmentOtpDelivery dev) {
+					dev.sendCode(event.channel(), event.destination(), event.code(), event.purpose(), expiresAt.get());
+				} else {
+					emailDelivery.sendCode(event.destination(), event.code());
+				}
 			}
+			LOGGER.info("Login verification delivery accepted: channel={} adapter={} mock={}", event.channel(),
+                    org.springframework.aop.support.AopUtils.getTargetClass(event.channel() == ApplicantVerificationChannel.MOBILE ? mobileDelivery : emailDelivery).getName(),
+                    event.channel() == ApplicantVerificationChannel.MOBILE ? mobileDelivery.isMock() : emailDelivery.isMock());
 		} catch (RuntimeException failure) {
 			try {
 				deliveryStateService.markDeliveryFailed(event.issuanceId());
 			} catch (RuntimeException stateFailure) {
 				LOGGER.error("Could not invalidate failed login challenge for channel={}", event.channel());
 			}
-			LOGGER.warn("Login verification delivery failed for channel={}", event.channel());
+            Throwable root = failure;
+            for (int depth = 0; root.getCause() != null && root.getCause() != root && depth < 8; depth++) root = root.getCause();
+            String source = java.util.Arrays.stream(root.getStackTrace())
+                .filter(frame -> frame.getClassName().startsWith("com.zaylope."))
+                .findFirst().map(frame -> frame.getClassName()+"."+frame.getMethodName()+":"+frame.getLineNumber()).orElse("external");
+            // Exception messages/arguments may contain a destination, OTP or provider credential. Log types only.
+			LOGGER.warn("Login verification delivery failed: channel={} adapter={} failureType={} causeType={} source={}", event.channel(),
+                org.springframework.aop.support.AopUtils.getTargetClass(event.channel() == ApplicantVerificationChannel.MOBILE ? mobileDelivery : emailDelivery).getName(),
+                failure.getClass().getName(), root.getClass().getName(), source);
 		}
 	}
 }

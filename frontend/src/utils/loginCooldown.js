@@ -6,8 +6,8 @@ export function retryDeadline(data = {}, headers = {}, now = Date.now()) {
   if (Number.isFinite(serverTime) && Number.isFinite(retryAt)) {
     return now + Math.max(0, retryAt - serverTime);
   }
-  const seconds = Number(data.retryAfterSeconds ?? data.resendAfterSeconds ?? headers['retry-after'] ?? headers['Retry-After'] ?? 60);
-  return now + Math.max(1, Number.isFinite(seconds) ? seconds : 60) * 1000;
+  const seconds = Number(data.retryAfterSeconds ?? data.resendAfterSeconds ?? headers['retry-after'] ?? headers['Retry-After'] ?? 30);
+  return now + Math.max(1, Number.isFinite(seconds) ? seconds : 30) * 1000;
 }
 
 export function applyLoginCooldown(current, identifier, data, headers, now = Date.now()) {

@@ -1,23 +1,22 @@
-# Project Overview
+# Project overview
 
-## 1. Project Name
-**ZayloPe** (`zaylope-registration-backend` / `zaylope-frontend`)
+ZayloPe is a web SPA with a Spring Boot API and MySQL persistence. The repository currently implements applicant registration and contact verification; OTP and Google authentication; configuration-gated password flows; payment and membership modules; applicant profile endpoints; document/bank/admin modules; and an affiliate workspace with daily-promotion delivery state.
 
-## 2. Business Problem & Solution
-ZayloPe provides a centralized web portal for onboarding prospective members/affiliates, verifying their identity contacts (Indian mobile numbers and email addresses), collecting a one-time membership fee, and issuing a permanent Affiliate ID (`ZP-YYMMDD-XXX`).
+This is a description of source, not a release report. The documentation update did not build or run the application. Formal security review remains **NOT ASSESSED**. Product purpose, paid membership terms, eligibility, and affiliate economics remain **Pending Management Confirmation**.
 
-## 3. Target Users
-- **Applicants**: Prospective members registering for the ZayloPe programme.
-- **Members / Affiliates**: Authenticated users who have completed payment and received a permanent Affiliate ID.
-- **Administrators**: Authorized reviewers accessing `/admin` and `/api/v1/admin/*` endpoints.
+## Capability status
 
-## 4. Current Application vs. Product Vision
-| Capability | Status |
-| --- | --- |
-| Public marketing & informational pages | Implemented and verified |
-| 3-step applicant registration & contact OTP verification | Implemented and verified |
-| Google OAuth2 sign-in and account linking | Implemented (MySQL integration test has known failures) |
-| Razorpay ₹599 membership payment & Affiliate ID issuance | Implemented (unit-tested; MySQL integration test has known failures) |
-| View Payment Receipt & Download Receipt PDF | Implemented (build/lint/PDF-structure verified; browser E2E unverified) |
-| Document upload & encrypted bank details | Implemented in backend; not active in primary 3-step UI |
-| Affiliate dashboard, referral tracking, commissions, wallet | Planned (future roadmap) |
+| Capability | Source status | Qualification |
+|---|---|---|
+| Public pages and registration | Present | See the registration/API references; product wording still requires approval. |
+| Email/mobile verification and OTP login | Present | Delivery providers and flags are environment-dependent. |
+| Google OAuth and account linking | Present | Requires configured provider settings; not runtime-tested here. |
+| Password create/login/recovery/change | Present behind feature configuration | Do not enable without approved policy and deployment settings. |
+| Payment, membership, receipt | Backend/API and frontend code present | Live payment, business terms, and provider runtime are not verified here. |
+| Applicant profile | Backend GET/PUT full-name endpoints present | A complete profile/contact-edit UX is not established. |
+| Affiliate dashboard | Frontend workspace present | Catalog, promotions, and metrics include demo data; live attribution/commission/payout services are not confirmed. |
+| Documents, bank details, admin | Backend modules/endpoints present | Product availability, authorization, privacy, and operations require confirmation. |
+
+## Stack and entry points
+
+Frontend: React 19.3.1, Vite 8.3.6, React Router 7.18.5. Backend: Java 21, Spring Boot 4.1.2, Maven Wrapper distribution 3.10.1. Database schema changes use Flyway V1–V15. See [architecture](../03-architecture/system-architecture.md), [API reference](../06-api/api-reference.md), and [implementation status](../12-project-status/implementation-status.md).

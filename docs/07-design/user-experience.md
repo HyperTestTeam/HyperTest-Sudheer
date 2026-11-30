@@ -1,7 +1,13 @@
-# User Experience
+# User experience guidance
 
-- **Public Pages**: Clean marketing layout with `Navbar`, `Footer`, and `ScrollManager`.
-- **Registration (`/register`)**: 3-step `RegistrationStepper` with inline validation, OTP countdown/retry, Razorpay checkout, and `MembershipSuccess` screen.
-- **Payment Success & Receipt**:
-  - **View payment receipt**: Toggles inline `.zp-ms-receipt-box` showing `Verified & Captured`, Order Reference, Payment ID, and Amount Paid.
-  - **Download Receipt**: Shows `Preparing PDF...` while generating, prevents duplicate clicks, downloads `ZayloPe-Receipt-{receiptNumber}.pdf` directly, and displays an inline `role="alert"` with **Retry** on failure.
+The React application includes public, applicant onboarding/authentication, membership/payment, and affiliate views. Preserve existing routes and use the shared controls, tokens, responsive patterns, and typography documented in [DESIGN.md](../../DESIGN.md).
+
+## UX constraints
+
+- Keep onboarding compact and centered, with clear labels, error feedback, keyboard focus, and responsive layouts.
+- Communicate verification and authentication state from server responses; do not imply approval, payment, membership, or earnings from client-side presentation alone.
+- Mark sample affiliate catalog/campaign/earnings content as demonstration data.
+- Do not collect or display unnecessary sensitive applicant data.
+- Respect reduced-motion preferences where motion is used.
+
+These are implementation guidelines, not evidence of WCAG conformance or a completed accessibility audit. No browser/accessibility testing was performed for this documentation task.

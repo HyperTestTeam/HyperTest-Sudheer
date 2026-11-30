@@ -105,6 +105,21 @@ class ApplicantLoginControllerTest {
 	}
 
 	@Test
+	void registrationRequestIsGenericAndDoesNotIssueSession() throws Exception {
+		Instant now = Instant.parse("2026-11-29T03:00:00Z");
+		when(authChallengeService.requestRegistrationOtp("new@custom-domain.dev", "9876543210"))
+				.thenReturn(new ApplicantAuthChallengeService.LoginOtpRequestResult(true, "opaque-reference", 30,
+						300, now, now.plusSeconds(300), now.plusSeconds(30), "Check your email if eligible."));
+		mockMvc.perform(post("/api/v1/auth/registration/otp/request")
+					.contentType(MediaType.APPLICATION_JSON)
+					.content("{\"email\":\"new@custom-domain.dev\",\"mobileNumber\":\"9876543210\"}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.challengeId").value("opaque-reference"))
+				.andExpect(jsonPath("$.accepted").value(true));
+		verify(applicantSessionService, never()).issueSessionCookie(any(), any());
+	}
+
+	@Test
 	void requestLoginOtpReturnsConsistentNonEnumeratingResponse() throws Exception {
 		when(authChallengeService.requestLoginOtp("9876543210"))
 				.thenReturn(new ApplicantAuthChallengeService.LoginOtpRequestResult(
@@ -133,6 +148,7 @@ class ApplicantLoginControllerTest {
 	void verifyLoginOtpIssuesRotatedCookieAndReturnsEligibleStep() throws Exception {
 		Applicant applicant = new Applicant("Priya Sharma", "+919876543210", "priya@example.com");
 		applicant.markMobileVerified(Instant.parse("2026-11-25T09:00:00Z"));
+		applicant.markEmailVerified(Instant.parse("2026-11-25T09:00:00Z"));
 		when(authChallengeService.verifyLoginOtp("challenge-1", "9876543210", "123456", null))
 				.thenReturn(new ApplicantAuthChallengeService.LoginOtpVerifyResult(
 						applicant, ApplicantSessionScope.AUTHENTICATED, "new-session-tok", false));
@@ -173,6 +189,7 @@ class ApplicantLoginControllerTest {
 		Applicant verified = new Applicant("Priya Sharma", "+919876543212", "p@example.com");
 		org.springframework.test.util.ReflectionTestUtils.setField(verified, "applicantId", 12L);
 		verified.markMobileVerified(Instant.parse("2026-11-25T09:00:00Z"));
+		verified.markEmailVerified(Instant.parse("2026-11-25T09:00:00Z"));
 		when(applicantRepository.findById(12L)).thenReturn(Optional.of(verified));
 		when(paymentOrderRepository.findTopByApplicantIdAndStatusOrderByCreatedAtDesc(12L, "CREATED"))
 				.thenReturn(Optional.empty());

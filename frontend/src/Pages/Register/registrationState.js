@@ -8,6 +8,20 @@ export function restorationNotice(failure, online = true) {
   }
   const status = failure.response?.status;
   const code = failure.response?.data?.code;
+  if (code === 'PASSWORD_CREATION_DISABLED') {
+    return {
+      kind: 'password-setup-unavailable',
+      message: 'Password setup is required but is not available right now. Please contact support.',
+      retry: false,
+    };
+  }
+  if (code === 'PASSWORD_SETUP_REQUIRED') {
+    return {
+      kind: 'password-setup',
+      message: 'A password is required before you can continue onboarding.',
+      retry: false,
+    };
+  }
   if (status === 401) {
     if (code === 'UNAUTHENTICATED' && failure.response?.data?.sessionState === 'NONE') {
       return null;
@@ -44,7 +58,7 @@ import {
   validateRegistrationEmail,
   validateFullName,
   validateMobile,
-} from '../../utils/validation';
+} from '../../utils/validation.js';
 
 export function personalFieldErrors(values, emailPolicy) {
   const errors = {};

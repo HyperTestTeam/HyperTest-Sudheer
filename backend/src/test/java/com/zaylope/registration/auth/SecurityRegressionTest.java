@@ -39,6 +39,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -70,10 +71,9 @@ class SecurityRegressionTest {
 				challengeRepo, eventPublisher, props, mobileDelivery, emailDelivery,
 				new ApplicantOtpHasher(props), abuseGuard, sessionService, Clock.fixed(NOW, ZoneOffset.UTC));
 
-		// Even if an applicant exists with unverified mobile,
-		// findByMobileNumberAndMobileVerifiedTrue returns empty
-		when(applicantRepo.findByMobileNumberAndMobileVerifiedTrue("+919876543210")).thenReturn(Optional.empty());
-		when(applicantRepo.findByMobileNumberAndMobileVerifiedTrue("+919876543299")).thenReturn(Optional.empty());
+		Applicant unverified = new Applicant("Unverified Member", "+919876543210", "unverified@example.dev");
+		when(applicantRepo.findTop2ByMobileNumberOrderByApplicantIdAsc("+919876543210"))
+				.thenReturn(java.util.List.of(unverified));
 
 		var unverifiedResp = service.requestLoginOtp("9876543210");
 		var unknownResp = service.requestLoginOtp("9876543299");
@@ -107,8 +107,8 @@ class SecurityRegressionTest {
 		ReflectionTestUtils.setField(restricted, "applicantId", 42L);
 		restricted.markMobileVerified(NOW);
 		restricted.markRejected("Policy restriction", NOW);
-		when(applicantRepo.findByMobileNumberAndMobileVerifiedTrue("+919876543210"))
-				.thenReturn(Optional.of(restricted));
+		when(applicantRepo.findTop2ByMobileNumberAndMobileVerifiedTrueOrderByApplicantIdAsc("+919876543210"))
+				.thenReturn(java.util.List.of(restricted));
 		when(membershipRepo.findByApplicantId(42L)).thenReturn(Optional.empty());
 
 		ApplicantAuthChallengeService service = new ApplicantAuthChallengeService(
@@ -119,7 +119,7 @@ class SecurityRegressionTest {
 		var response = service.requestLoginOtp("9876543210");
 
 		assertEquals(true, response.accepted());
-		assertEquals("If your details match an eligible account, you'll receive a 6-digit verification code.",
+		assertEquals("If an eligible account matches, check its verified email or mobile for a 6-digit code.",
 				response.message());
 		verify(mobileDelivery, never()).sendCode(anyString(), anyString());
 		verify(challengeRepo, never()).saveAndFlush(any());
@@ -141,11 +141,14 @@ class SecurityRegressionTest {
 		String email = "Login.User+Tag@custom-domain.dev";
 		Applicant applicant = new Applicant("Login User", "+919876543210", email);
 		ReflectionTestUtils.setField(applicant, "applicantId", 43L);
+		when(applicantRepo.findByIdForUpdate(43L)).thenReturn(Optional.of(applicant));
 		applicant.markEmailVerified(NOW, Applicant.EMAIL_METHOD_OTP);
 		Applicant legacyCaseVariant = new Applicant("Legacy User", "+919876543299", "login.user+tag@custom-domain.dev");
 		ReflectionTestUtils.setField(legacyCaseVariant, "emailCaseSensitive", false);
 		when(applicantRepo.findByEmailAndEmailVerifiedAtIsNotNull(email))
 				.thenReturn(Optional.of(applicant));
+		when(applicantRepo.findTrustedEmailLoginCandidates(eq(email), eq(Applicant.EMAIL_METHOD_OTP),
+				eq(Applicant.EMAIL_METHOD_GOOGLE), any())).thenReturn(java.util.List.of(applicant));
 		when(applicantRepo.findLegacyVerifiedByEmailIgnoreCase(email))
 				.thenReturn(Optional.of(legacyCaseVariant));
 		when(membershipRepo.findByApplicantId(43L)).thenReturn(Optional.empty());
@@ -158,7 +161,7 @@ class SecurityRegressionTest {
 		var response = service.requestLoginOtp("Login.User+Tag@CUSTOM-DOMAIN.DEV");
 
 		assertEquals(true, response.accepted());
-		assertEquals("If your details match an eligible account, you'll receive a 6-digit verification code.",
+		assertEquals("If an eligible account matches, check its verified email or mobile for a 6-digit code.",
 				response.message());
 		assertEquals(300, response.expiresInSeconds());
 		assertEquals(60, response.resendAfterSeconds());
@@ -188,9 +191,10 @@ class SecurityRegressionTest {
 				Duration.ofMinutes(5), Duration.ofSeconds(60), Duration.ofHours(1), 5, 5);
 		Applicant applicant = new Applicant("Mobile Member", "+919876543210", "mobile@example.com");
 		ReflectionTestUtils.setField(applicant, "applicantId", 45L);
+		when(applicantRepo.findByIdForUpdate(45L)).thenReturn(Optional.of(applicant));
 		applicant.markMobileVerified(NOW);
-		when(applicantRepo.findByMobileNumberAndMobileVerifiedTrue("+919876543210"))
-				.thenReturn(Optional.of(applicant));
+		when(applicantRepo.findTop2ByMobileNumberAndMobileVerifiedTrueOrderByApplicantIdAsc("+919876543210"))
+				.thenReturn(java.util.List.of(applicant));
 		when(membershipRepo.findByApplicantId(45L)).thenReturn(Optional.empty());
 
 		ApplicantAuthChallengeService service = new ApplicantAuthChallengeService(
@@ -231,7 +235,7 @@ class SecurityRegressionTest {
 		var response = service.requestLoginOtp("unknown.user@example.dev");
 
 		assertEquals(true, response.accepted());
-		assertEquals("If your details match an eligible account, you'll receive a 6-digit verification code.",
+		assertEquals("If an eligible account matches, check its verified email or mobile for a 6-digit code.",
 				response.message());
 		verify(emailDelivery, never()).sendCode(anyString(), anyString());
 		verify(challengeRepo, never()).saveAndFlush(any());
@@ -239,7 +243,7 @@ class SecurityRegressionTest {
 	}
 
 	@Test
-	void emailLoginFallsBackToLegacyCaseInsensitiveRecordOnlyWhenNoExactMatchExists() {
+	void verifiedIdentityResolverSupportsLegacyCaseInsensitiveEmailRecords() {
 		ApplicantRepository applicantRepo = mock(ApplicantRepository.class);
 		AffiliateMembershipRepository membershipRepo = mock(AffiliateMembershipRepository.class);
 		ApplicantAuthChallengeRepository challengeRepo = mock(ApplicantAuthChallengeRepository.class);
@@ -253,6 +257,7 @@ class SecurityRegressionTest {
 		String canonicalEmail = "legacy.user@example.com";
 		Applicant legacyApplicant = new Applicant("Legacy User", "+919876543210", canonicalEmail);
 		ReflectionTestUtils.setField(legacyApplicant, "applicantId", 44L);
+		when(applicantRepo.findByIdForUpdate(44L)).thenReturn(Optional.of(legacyApplicant));
 		ReflectionTestUtils.setField(legacyApplicant, "emailCaseSensitive", false);
 		ReflectionTestUtils.setField(legacyApplicant, "email", canonicalEmail);
 		legacyApplicant.markEmailVerified(NOW, Applicant.EMAIL_METHOD_OTP);
@@ -260,6 +265,9 @@ class SecurityRegressionTest {
 				.thenReturn(Optional.empty());
 		when(applicantRepo.findLegacyVerifiedByEmailIgnoreCase("Legacy.User@example.com"))
 				.thenReturn(Optional.of(legacyApplicant));
+		when(applicantRepo.findTrustedEmailLoginCandidates(eq("Legacy.User@example.com"),
+				eq(Applicant.EMAIL_METHOD_OTP), eq(Applicant.EMAIL_METHOD_GOOGLE), any()))
+				.thenReturn(java.util.List.of(legacyApplicant));
 		when(membershipRepo.findByApplicantId(44L)).thenReturn(Optional.empty());
 
 		ApplicantAuthChallengeService service = new ApplicantAuthChallengeService(
@@ -302,6 +310,7 @@ class SecurityRegressionTest {
 				NOW.plusSeconds(300),
 				NOW.plusSeconds(60));
 		when(challengeRepo.findByIssuanceIdForUpdate("issuance-link-1")).thenReturn(Optional.of(linkChallenge));
+		when(challengeRepo.findApplicantIdByIssuanceId("issuance-link-1")).thenReturn(Optional.of(42L));
 
 		ApplicantAuthChallengeService service = new ApplicantAuthChallengeService(
 				applicantRepo, membershipRepo, new MembershipActivationPolicy(),
@@ -410,6 +419,7 @@ class SecurityRegressionTest {
 				NOW.plusSeconds(300),
 				NOW.plusSeconds(60));
 		when(challengeRepo.findByIssuanceIdForUpdate("iss-mob-1")).thenReturn(Optional.of(mobileChallenge));
+		when(challengeRepo.findApplicantIdByIssuanceId("iss-mob-1")).thenReturn(Optional.of(77L));
 
 		ApplicantAuthChallengeService service = new ApplicantAuthChallengeService(
 				applicantRepo, membershipRepo, new MembershipActivationPolicy(),

@@ -9,6 +9,24 @@ import org.springframework.data.repository.query.Param;
 
 public interface ApplicantRepository extends JpaRepository<Applicant, Long> {
 
+	@Query("select a from Applicant a where (a.emailCaseSensitive = true and a.email = :email) "
+			+ "or (a.emailCaseSensitive = false and lower(a.email) = lower(:email)) order by a.applicantId")
+	java.util.List<Applicant> findEmailLoginCandidates(@Param("email") String email, org.springframework.data.domain.Pageable limit);
+
+	@Query("select a from Applicant a where ((a.emailCaseSensitive = true and a.email = :email) "
+			+ "or (a.emailCaseSensitive = false and lower(a.email) = lower(:email))) "
+			+ "and a.emailVerifiedAt is not null and a.emailVerificationMethod in (:otpMethod, :googleMethod) "
+			+ "order by a.applicantId")
+	java.util.List<Applicant> findTrustedEmailLoginCandidates(
+			@Param("email") String email,
+			@Param("otpMethod") String otpMethod,
+			@Param("googleMethod") String googleMethod,
+			org.springframework.data.domain.Pageable limit);
+
+	java.util.List<Applicant> findTop2ByMobileNumberOrderByApplicantIdAsc(String mobileNumber);
+
+	java.util.List<Applicant> findTop2ByMobileNumberAndMobileVerifiedTrueOrderByApplicantIdAsc(String mobileNumber);
+
 	boolean existsByMobileNumberAndMobileVerifiedTrue(String mobileNumber);
 
 	boolean existsByPendingMobileKeyAndApplicantIdNot(String pendingMobileKey, Long applicantId);

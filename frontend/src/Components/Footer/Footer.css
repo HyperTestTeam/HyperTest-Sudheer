@@ -31,3 +31,8 @@
 @media(prefers-reduced-motion:no-preference) { .zaylope-footer[data-entered=true] .footer-container { animation:footer-enter 350ms ease-out both; } }
 @keyframes footer-enter { from { opacity:.65; transform:translateY(6px); } to {opacity:1;transform:none;} }
 @media(prefers-reduced-motion:reduce) { .zaylope-footer * { transition:none!important;animation:none!important; } }
+
+.footer-quick-links>a { gap:12px; transition:color 200ms ease; }
+.footer-quick-links>a svg { color:var(--zp-emerald); transition:color 200ms ease; }
+.footer-quick-links>a:is(:hover,:focus-visible) svg { color:var(--zp-accent-text); }
+@media(prefers-reduced-motion:reduce) { .footer-quick-links>a,.footer-quick-links>a svg { transition:none; } }

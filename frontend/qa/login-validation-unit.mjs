@@ -37,8 +37,8 @@ test('incomplete applicants resume the four-step registration journey', () => {
   assert.equal(resolvePostAuthRoute('ACTIVATION_RECOVERY'), '/register?step=4');
 });
 
-test('active members reach welcome and restricted applicants reach account status', () => {
-  assert.equal(resolvePostAuthRoute('WELCOME'), '/welcome');
-  assert.equal(resolvePostAuthRoute('DASHBOARD'), '/welcome');
+test('active members reach affiliate dashboard and restricted applicants reach account status', () => {
+  assert.equal(resolvePostAuthRoute('WELCOME'), '/affiliate');
+  assert.equal(resolvePostAuthRoute('DASHBOARD'), '/affiliate');
   assert.equal(resolvePostAuthRoute('RESTRICTED'), '/register?step=4');
 });

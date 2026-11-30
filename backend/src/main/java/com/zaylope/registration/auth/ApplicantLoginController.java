@@ -105,6 +105,20 @@ public class ApplicantLoginController {
 		return requestOtp(request, true);
 	}
 
+	@PostMapping("/registration/otp/request")
+	public ResponseEntity<LoginOtpRequestResponse> requestRegistrationOtp(
+			@Valid @RequestBody RegistrationOtpRequest request) {
+		LoginOtpResponseTiming timing = LoginOtpResponseTiming.start();
+		try {
+			var result = authChallengeService.requestRegistrationOtp(request.email(), request.mobileNumber());
+			return ResponseEntity.ok(new LoginOtpRequestResponse(result.accepted(), result.challengeId(),
+					result.resendAfterSeconds(), result.expiresInSeconds(), result.serverTime(),
+					result.expiresAt(), result.resendAvailableAt(), result.message(), result.outcome()));
+		} finally {
+			timing.awaitDeadline();
+		}
+	}
+
 	private ResponseEntity<LoginOtpRequestResponse> requestOtp(LoginOtpRequest request, boolean recovery) {
 		LoginOtpResponseTiming timing = LoginOtpResponseTiming.start();
 		try {
@@ -139,6 +153,23 @@ public class ApplicantLoginController {
 			@Valid @RequestBody LoginOtpVerifyRequest request, HttpServletRequest httpRequest,
 			HttpServletResponse response) {
 		return verifyOtp(request, httpRequest, response, true);
+	}
+
+	@PostMapping("/registration/otp/verify")
+	public ResponseEntity<LoginOtpVerifyResponse> verifyRegistrationOtp(
+			@Valid @RequestBody LoginOtpVerifyRequest request, HttpServletRequest httpRequest,
+			HttpServletResponse response) {
+		String currentToken = applicantSessionService.extractApplicantToken(httpRequest);
+		var result = authChallengeService.verifyRegistrationOtp(request.challengeId(), request.identifier(),
+				request.code(), currentToken);
+		applicantSessionService.issueSessionCookie(response, result.sessionToken());
+		applicantSessionService.clearOnboardingCookie(response);
+		Applicant applicant = result.applicant();
+		return ResponseEntity.ok(new LoginOtpVerifyResponse(true, result.sessionScope().name(),
+				resolveEligibleStep(applicant), applicant.getFullName(),
+				ApplicantContactMasker.maskMobile(applicant.getMobileNumber()),
+				ApplicantContactMasker.maskEmail(applicant.getEmail()), applicant.isMobileVerified(),
+				applicant.isTrustedEmailVerified(), applicant.getEmailVerificationMethod(), result.draftRecovered()));
 	}
 
 	private ResponseEntity<LoginOtpVerifyResponse> verifyOtp(LoginOtpVerifyRequest request,
@@ -340,6 +371,10 @@ public class ApplicantLoginController {
 			@Size(max = 254, message = com.zaylope.registration.common.validation.ApplicantInputValidator.LOGIN_IDENTIFIER_MESSAGE)
 			@com.zaylope.registration.common.validation.ValidLoginIdentifier
 			String identifier) {}
+
+	public record RegistrationOtpRequest(
+			@NotBlank @com.zaylope.registration.common.validation.ValidEmailAddress String email,
+			@NotBlank @com.zaylope.registration.common.validation.ValidIndianMobile String mobileNumber) {}
 
 	public record LoginOtpRequestResponse(
 			boolean accepted,

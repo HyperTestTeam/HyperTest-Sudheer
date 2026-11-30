@@ -1,10 +1,16 @@
-# Acceptance Criteria & Traceability Matrix
+# Acceptance and verification criteria
 
-| BR | FR | Module | Source | API / DB | Test Evidence | Status |
-| --- | --- | --- | --- | --- | --- | --- |
-| BR-01 | FR-01 | Public Website | `Home.jsx`, `PublicLayout.jsx` | — | `npm run lint`, `npm run build` | Verified |
-| BR-02 | FR-02 | Registration | `ApplicantRegistrationWriter.java` | `POST /api/v1/applicants/register`, `applicants` | `EmailAdmissionBoundaryTest` (4/4), `ApplicantRegistrationWriterTest` (6/6) | Verified |
-| BR-03 | FR-03 | OTP Verification | `ApplicantVerificationController.java` | `/api/v1/verification/*`, `applicant_verification_codes` | Unit tests pass | Verified |
-| BR-04 | FR-04, FR-05 | Auth & Sessions | `ApplicantLoginController.java`, `ApplicantSessionProperties.java` | `/api/v1/auth/*`, `applicant_sessions` | `ApplicantSessionPropertiesTest` passes; `AuthMySqlIntegrationTest` has 4 errors | Partial |
-| BR-05, BR-06 | FR-06, FR-07 | Payment & Affiliate ID | `ApplicantPaymentController.java` | `/api/v1/payments/*`, `payments` | Unit tests pass; `MembershipActivationMySqlIntegrationTest` has 3 errors | Partial |
-| BR-07 | FR-08 | Payment Receipt | `MembershipSuccess.jsx`, `receiptPdf.js` | Client-side PDF 1.4 from verified state | `npm run lint`, `npm run build`, Node PDF check | Implemented (E2E unverified) |
+These are verification prompts for the product and engineering owners, not recorded test results or approved business policy.
+
+| Area | Verification question |
+|---|---|
+| Registration | Are registration state, validation errors, verification, and submission responses consistent with approved requirements? |
+| OTP/auth | Do purpose-specific challenges, configured delivery, session creation, expiry, logout, and failure handling work in the target profile? |
+| Password | Are create/login/recovery/change disabled or enabled according to approved policy and configuration? Are reset and session behaviors tested? |
+| Profile | Are only intended profile fields readable/updatable by the owning applicant? |
+| Membership/payment | Does server-confirmed provider status govern access and receipt state? Are business amount/term/refund rules approved? |
+| Affiliate/promotions | Is persisted daily state correct for applicant/date? Are demo catalog/earnings clearly distinguished from live records? |
+| Data handling | Are document/bank access, storage, retention and deletion policies approved and tested without real personal data? |
+| Deployment | Do health, CORS, cookies, SPA route fallback, migration and rollback checks pass in an approved pre-production environment? |
+
+No application acceptance, browser, production, or security test was performed as part of this documentation task. Current implementation mapping is in [feature traceability](../03-architecture/feature-traceability.md); unresolved policy is in [pending decisions](../02-requirements/pending-business-decisions.md).

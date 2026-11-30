@@ -1,99 +1,63 @@
-# ZayloPe Registration & Membership Portal
+# ZayloPe
 
-ZayloPe is a web application for onboarding applicants, verifying mobile and email contacts via OTP or Google Sign-In, collecting membership payment (₹599 INR via Razorpay), and issuing permanent Affiliate IDs with downloadable payment receipts.
+ZayloPe is a React/Vite web application with a Java/Spring Boot API and MySQL persistence. The current source includes applicant registration and contact verification, OTP and Google authentication, optional password credentials and recovery, payment and membership flows, applicant profile endpoints, and an affiliate workspace. Some affiliate content is demonstration data. Source presence does not establish business approval, successful deployment, or production readiness.
 
-## Current Application Scope
+## Project status
 
-- **Public Website**: Home, About, How It Works, and Membership overview pages.
-- **Applicant Registration & Onboarding**: 3-step registration flow (Details → Contact Verification → Membership Payment & Success).
-- **Authentication & Sessions**: Mobile/Email OTP login, Google OAuth2 sign-in/linking, and HTTP-only cookie-backed `ApplicantSession` management.
-- **Membership & Payments**: Razorpay order creation, signature verification, webhook handling, automatic Affiliate ID (`ZP-YYMMDD-XXX`) generation on captured payment, inline **View payment receipt**, and **Download Receipt** PDF export.
-- **Additional Implemented Modules**: Document upload (`ApplicantDocumentController`), encrypted bank details (`ApplicantBankDetailsController` / `BankEncryptionService`), and admin review endpoints (`AdminController` / `AdminDashboard`).
+- Membership price, program terms, approval rules, payout policy, and the intended relationship with Zaylo commerce are **Pending Management Confirmation**. See [pending decisions](docs/02-requirements/pending-business-decisions.md).
+- The affiliate workspace includes sample products, campaigns, and metrics. Real catalog, attribution, commissions, balances, and payouts require approved backend services.
+- Password creation, login, and recovery are controlled by configuration. Google OAuth and OTP delivery also require environment configuration.
+- Formal security review is **NOT ASSESSED**. See [SECURITY.md](SECURITY.md).
+- The current integration branch still has incoming changes on `origin/main`, including deployment work. See the [CI/CD handover](docs/11-deployment/ci-cd-handover.md).
 
-## Technology Stack
+## Technology
 
-| Layer | Technology | Version (from project) |
-| --- | --- | --- |
-| Frontend | React, Vite, React Router DOM | `19.3.1`, `8.3.6`, `7.18.5` |
-| Styling & Icons | Tailwind CSS (`@tailwindcss/vite`), Lucide React | `4.3.5`, `1.77.0` |
-| HTTP & Auth | Axios, `@react-oauth/google` | `1.21.1`, `0.13.5` |
-| Backend | Java, Spring Boot, Spring Data JPA | `21`, `4.1.2` |
-| Database & Migrations | MySQL, Flyway (`V1`–`V13`) | MySQL 8, Flyway (Spring Boot managed) |
-| PDF & Validation | Apache PDFBox (backend), custom PDF 1.4 utility (frontend), `oxlint` | `3.0.8`, `1.90.0` |
+| Area | Source-declared technology |
+|---|---|
+| Frontend | React 19.3.1, Vite 8.3.6, React Router 7.18.5, Axios |
+| Frontend checks | oxlint 1.90.0; reusable Node/Playwright checks under `frontend/qa/` |
+| Backend | Java 21, Spring Boot 4.1.2, Maven Wrapper |
+| Persistence | MySQL, Spring Data JPA, Flyway |
+| Payment/PDF | Razorpay integration; client-side receipt PDF generation; Apache PDFBox dependency |
 
-## High-Level Architecture
+`package.json` does not pin a Node engine. The current setup guide uses Node.js 22.13+ as the development baseline; confirm the CI runtime with the deployment owner.
 
-```
-Browser (React SPA :5173) ──HTTPS/JSON + Session Cookie──▶ Spring Boot API (:8080) ──JPA/Flyway──▶ MySQL (zaylope)
-                                                               │
-                                                               ├──▶ Razorpay API / Webhooks
-                                                               ├──▶ Google OAuth2 Token Info
-                                                               └──▶ SMTP / Console OTP Adapter
-```
+## Repository layout
 
-## Repository Structure
+- `frontend/` — SPA, public assets, and reusable QA source.
+- `backend/` — API, properties, Flyway migrations, Maven wrapper, and tests.
+- `docs/01-project/` through `docs/12-project-status/` — numbered product, architecture, reference, development, deployment, and status documentation.
+- `docs/phase-1/` — retained historical requirements/design material; unresolved decisions remain pending, not approved by implementation.
 
-- `frontend/` — React + Vite SPA (`src/Pages`, `src/Components`, `src/Services`, `src/utils`)
-- `backend/` — Spring Boot 4.1.2 / Java 21 API (`src/main/java/com/zaylope/registration/*`, `src/main/resources/db/migration/*`)
-- `docs/` — Complete project documentation (`01-project/` through `12-project-status/`)
-- `.env.example` — Environment variable template for backend configuration
+The backend's Maven wrapper is pinned to Maven 3.10.1. Do not commit generated `frontend/dist/`, `backend/target/`, dependency directories, local `.env` files, screenshots, traces, or database exports.
 
-## Prerequisites
+## Local setup
 
-- **Java 21** (JDK 21+)
-- **Node.js 22.13+** (or a newer supported release satisfying lockfile engines) and **npm**
-- **MySQL 8.x** with an isolated `zaylope` schema
+Follow [the complete developer setup guide](docs/09-development/local-setup.md). It requires Java 21, Node.js/npm, and a dedicated isolated MySQL schema. Do not point tests at a populated application database.
 
-## Quick Start
-
-### 1. Database & Environment
-
-Create a dedicated MySQL database `zaylope` (do not point at any unrelated populated schema) and set required environment variables (see [docs/09-development/environment-variables.md](docs/09-development/environment-variables.md) and `.env.example`):
+Quick commands from the repository root:
 
 ```powershell
-$env:SPRING_PROFILES_ACTIVE = "dev"
-$env:DB_URL = "jdbc:mysql://127.0.0.1:3306/zaylope?allowPublicKeyRetrieval=true&sslMode=DISABLED"
-$env:DB_USERNAME = "<your-mysql-user>"
-$env:DB_PASSWORD = "<your-mysql-password>"
-$env:BANK_ENCRYPTION_KEY = "<existing-key-or-new-isolated-installation-secret>"
-```
-
-### 2. Backend (`:8080`)
-
-```powershell
-cd backend
-.\mvnw.cmd spring-boot:run
-```
-
-### 3. Frontend (`:5173`)
-
-```powershell
-cd frontend
+Set-Location .\frontend
 npm ci
-npm run dev
+npm run lint
+npm run build
 ```
 
-## Testing & Build Commands
+```powershell
+Set-Location ..\backend
+.\mvnw.cmd test
+.\mvnw.cmd package
+```
 
-- **Frontend lint & build**:
-  ```powershell
-  cd frontend
-  npm run lint
-  npm run build
-  ```
-- **Backend targeted & full tests**:
-  ```powershell
-  cd backend
-  .\mvnw.cmd "-Dtest=EmailAdmissionBoundaryTest" test
-  # Full MySQL suites require explicit isolated-server settings; see docs/10-testing/testing-guide.md.
-  ```
+MySQL-backed tests must use an explicitly isolated test database. The commands above were not executed as part of this documentation update.
 
-## Current Limitations & Known Blockers
+## Documentation and contribution
 
-- **Development baseline only**: the complete isolated backend run had 407 passes, 3 failures, 12 errors and 3 skips. Auth, membership and OTP integration failures remain open; see [known issues](docs/12-project-status/known-issues.md), including the Guava advisory.
-- **Bank key required externally**: runtime defaults have been removed. Existing installations must retain their exact current `BANK_ENCRYPTION_KEY`; do not rotate it or re-encrypt records to make startup pass. Spring Boot does not automatically load the root environment example.
-- **Receipt PDF**: Generated client-side in `frontend/src/utils/receiptPdf.js` from verified membership state; no server-side PDF endpoint exists yet.
+- Start at [docs/README.md](docs/README.md).
+- Read [CONTRIBUTING.md](CONTRIBUTING.md) before changing code or documentation.
+- See [CHANGELOG.md](CHANGELOG.md) for the current uncommitted documentation work and [SECURITY.md](SECURITY.md) for security reporting guidance.
 
-## Documentation Navigation
+## Deployment
 
-Start at [docs/README.md](docs/README.md) for the complete documentation index and role-based reading paths.
+The backend exposes `/actuator/health` and defaults to port 8080. The frontend build output is `frontend/dist/`. The current local branch has no verified Vercel/Render manifests, Dockerfile, or CI workflow. Hosting values, Docker build context, CORS origins, cookie behavior, smoke tests, and rollback steps require owner confirmation; see the [deployment runbook](docs/11-deployment/deployment-runbook.md).

@@ -1,47 +1,13 @@
-# Repository Structure
+# Repository structure
 
-Publishable source structure (excluding `node_modules/`, `target/`, `dist/`, `.env`, and local AI workspace files):
+| Path | Purpose |
+|---|---|
+| `frontend/` | React/Vite SPA, reusable assets and frontend package manifests. |
+| `backend/` | Spring Boot application, Maven wrapper, resources, tests and Flyway migrations. |
+| `docs/` | Numbered project, requirements, architecture, module, database, API, UX, security, development, testing, deployment and status documentation. |
+| `README.md`, `PRODUCT.md`, `DESIGN.md` | Repository entry point, product scope and interface guidance. |
+| `CONTRIBUTING.md`, `SECURITY.md`, `CHANGELOG.md` | Contribution expectations, security reporting/status, and source change history. |
 
-```text
-zaylope/
-├── .env.example                    # Backend environment variable template
-├── .gitignore                      # Git ignore rules
-├── DESIGN.md                       # UI/UX design tokens and guidelines
-├── README.md                       # Root project entry point
-├── backend/
-│   ├── mvnw, mvnw.cmd, .mvn/       # Maven Wrapper
-│   ├── pom.xml                     # Spring Boot 4.1.2, Java 21, MySQL, Flyway, PDFBox
-│   └── src/
-│       ├── main/java/com/zaylope/registration/
-│       │   ├── admin/              # Admin review controller & service
-│       │   ├── affiliate/          # Affiliate ID generation & membership controller
-│       │   ├── applicant/          # Applicant entity, repository, bank encryption
-│       │   ├── auth/               # OTP login & Google OAuth2 controllers
-│       │   ├── common/             # EmailContactPolicy, validators, exception handlers
-│       │   ├── config/             # @ConfigurationProperties & security config
-│       │   ├── document/           # Document upload controller & storage
-│       │   ├── otp/                # OTP challenge & keyed-hash verification
-│       │   ├── payment/            # Razorpay order, verify, and webhook controllers
-│       │   ├── registration/       # Registration writer, locks, state, submission
-│       │   ├── security/           # Security helpers & rate limiting
-│       │   ├── session/            # HttpOnly cookie session filter & service
-│       │   └── verification/       # Mobile/Email OTP verification endpoints
-│       ├── main/resources/
-│       │   ├── application*.properties
-│       │   ├── db/migration/       # Flyway V1..V13 SQL migrations
-│       │   └── validation/         # Disposable email domain list
-│       └── test/java/              # Unit & MySQL integration tests
-├── docs/                           # Structured documentation (01-project .. 12-project-status)
-└── frontend/
-    ├── package.json, package-lock.json
-    ├── vite.config.js
-    └── src/
-        ├── App.jsx                 # SPA router
-        ├── Components/             # Navbar, Footer, PublicLayout
-        ├── Pages/                  # Home, About, Membership, Register, Login, Welcome, Admin
-        ├── Services/               # Axios API clients
-        ├── motion/                 # Reduced-motion provider
-        └── utils/                  # receiptPdf.js (PDF 1.4 receipt generator)
-```
+Generated reports, local screenshots, preview artifacts, dependencies and build outputs are not canonical documentation or application source. Consult `.gitignore` and review each artifact's purpose before staging. The root architecture JSON reports are assessment artifacts, not runtime inputs. Historical Phase 1 documents remain retained.
 
-Retained development inputs also include rontend/public/, rontend/qa/ reusable tests and runtime helper, rontend/scripts/audit-runner.js, environment examples, lint configuration, ackend/start-backend.cmd, ackend/test-otp.ps1, ackend/repair-otp-schema.ps1, test resources, and ackend/src/main/resources/db/manual/. One-time handover utilities, historical audit inventories, previews/captures, private AI instructions, build/dependency outputs and local database state are excluded. No company CI is configured; existing AI upgrade hooks are private.
+Hosting configuration and Docker build context need reconciliation with incoming company changes before deployment. See [handover](../11-deployment/ci-cd-handover.md).

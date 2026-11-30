@@ -23,6 +23,30 @@ import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 
 class LoginOtpDeliveryDispatcherTest {
+    @Test void realUnconfiguredAdapterReportsExactFailureWithoutLoggingPayloads() {
+        new org.springframework.boot.test.context.runner.ApplicationContextRunner()
+            .withUserConfiguration(com.zaylope.registration.config.VerificationDeliveryConfiguration.class)
+            .withInitializer(context->context.getEnvironment().setActiveProfiles("dev"))
+            .withPropertyValues("app.verification.mock-delivery=false","app.verification.email-enabled=false")
+            .withBean(com.zaylope.registration.config.VerificationProperties.class,()->new com.zaylope.registration.config.VerificationProperties(
+                true,false,"fixture-only-hash-secret-at-least-32-bytes",java.time.Duration.ofMinutes(5),java.time.Duration.ofSeconds(30),java.time.Duration.ofMinutes(15),5,5))
+            .run(context->{
+                var actual=context.getBean(MobileOtpDelivery.class);
+                org.junit.jupiter.api.Assertions.assertThrows(com.zaylope.registration.verification.VerificationDeliveryUnavailableException.class,
+                    ()->actual.sendCode("synthetic-recipient","synthetic-secret"));
+                var logger=(ch.qos.logback.classic.Logger)org.slf4j.LoggerFactory.getLogger(LoginOtpDeliveryDispatcher.class);
+                var appender=new ch.qos.logback.core.read.ListAppender<ch.qos.logback.classic.spi.ILoggingEvent>();appender.start();logger.addAppender(appender);
+                try {
+                    var check=new LoginOtpDeliveryDispatcher(deliveryStateService,actual,emailDelivery,Clock.fixed(NOW,ZoneOffset.UTC));
+                    check.dispatch(new LoginOtpDispatchEvent("fixture-failure",ApplicantVerificationChannel.MOBILE,"synthetic-recipient","synthetic-secret"));
+                    String diagnostic=appender.list.stream().map(ch.qos.logback.classic.spi.ILoggingEvent::getFormattedMessage).filter(message->message.contains("failureType=")).findFirst().orElseThrow();
+                    org.junit.jupiter.api.Assertions.assertTrue(diagnostic.contains("VerificationDeliveryUnavailableException"));
+                    org.junit.jupiter.api.Assertions.assertTrue(diagnostic.contains("VerificationDeliveryConfiguration"));
+                    org.junit.jupiter.api.Assertions.assertFalse(diagnostic.contains("synthetic-recipient"));
+                    org.junit.jupiter.api.Assertions.assertFalse(diagnostic.contains("synthetic-secret"));
+                } finally {logger.detachAppender(appender);appender.stop();}
+            });
+    }
 
 	private static final Instant NOW = Instant.parse("2026-11-26T10:00:00Z");
 

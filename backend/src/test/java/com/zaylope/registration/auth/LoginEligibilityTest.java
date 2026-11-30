@@ -47,8 +47,9 @@ class LoginEligibilityTest {
 
 	@Test
 	void rejectsMismatchedMobileRepositoryResult() {
-		when(applicants.findByMobileNumberAndMobileVerifiedTrue("+919876543211"))
-				.thenReturn(Optional.of(member()));
+		Applicant applicant = member();
+		when(applicants.findTop2ByMobileNumberAndMobileVerifiedTrueOrderByApplicantIdAsc("+919876543211"))
+				.thenReturn(java.util.List.of(applicant));
 		service.requestLoginOtp("9876543211");
 		verify(challenges, never()).saveAndFlush(any());
 		verifyNoInteractions(events, email, mobile, sessions);
@@ -58,6 +59,7 @@ class LoginEligibilityTest {
 	void eligibleAndUnknownResponsesMatchAndOnlyEligibleIssuanceReachesTestProvider() {
 		Applicant applicant = member();
 		when(applicants.findByEmailAndEmailVerifiedAtIsNotNull(applicant.getEmail())).thenReturn(Optional.of(applicant));
+		when(applicants.findByIdForUpdate(71L)).thenReturn(Optional.of(applicant));
 		var eligible = service.requestLoginOtp(applicant.getEmail());
 		var unknown = service.requestLoginOtp("unknown@custom-domain.dev");
 		assertEquals(eligible.message(), unknown.message());
@@ -79,6 +81,7 @@ class LoginEligibilityTest {
 	void verifiesRealGeneratedCodeRotatesSessionAndRejectsReplayWrongIdentifierWrongCodeAndExpiry() {
 		Applicant applicant = member();
 		when(applicants.findByEmailAndEmailVerifiedAtIsNotNull(applicant.getEmail())).thenReturn(Optional.of(applicant));
+		when(applicants.findByIdForUpdate(71L)).thenReturn(Optional.of(applicant));
 		service.requestLoginOtp(applicant.getEmail());
 		var eventCaptor = org.mockito.ArgumentCaptor.forClass(Object.class);
 		verify(events).publishEvent(eventCaptor.capture());
@@ -87,6 +90,7 @@ class LoginEligibilityTest {
 		verify(challenges).saveAndFlush(challengeCaptor.capture());
 		ApplicantAuthChallenge challenge = challengeCaptor.getValue();
 		when(challenges.findByIssuanceIdForUpdate(event.issuanceId())).thenReturn(Optional.of(challenge));
+		when(challenges.findApplicantIdByIssuanceId(event.issuanceId())).thenReturn(Optional.of(71L));
 		when(applicants.findByIdForUpdate(71L)).thenReturn(Optional.of(applicant));
 		assertThrows(InvalidAuthChallengeException.class,
 				() -> service.verifyLoginOtp(event.issuanceId(), "different@custom-domain.dev", event.code(), null));
@@ -110,6 +114,15 @@ class LoginEligibilityTest {
 		ReflectionTestUtils.setField(applicant, "applicantId", 71L);
 		applicant.markEmailVerified(NOW, Applicant.EMAIL_METHOD_OTP);
 		applicant.markMobileVerified(NOW);
+		when(applicants.findTrustedEmailLoginCandidates(eq(applicant.getEmail()),
+				eq(Applicant.EMAIL_METHOD_OTP), eq(Applicant.EMAIL_METHOD_GOOGLE), any()))
+				.thenReturn(java.util.List.of(applicant));
+		when(applicants.findEmailLoginCandidates(eq(applicant.getEmail()), any()))
+				.thenReturn(java.util.List.of(applicant));
+		when(applicants.findTop2ByMobileNumberAndMobileVerifiedTrueOrderByApplicantIdAsc(applicant.getMobileNumber()))
+				.thenReturn(java.util.List.of(applicant));
+		when(applicants.findTop2ByMobileNumberOrderByApplicantIdAsc(applicant.getMobileNumber()))
+				.thenReturn(java.util.List.of(applicant));
 		return applicant;
 	}
 }

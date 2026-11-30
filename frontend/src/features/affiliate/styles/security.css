@@ -1,0 +1,180 @@
+.af-verification-reminder {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border: 1px solid #d3e4d7;
+  border-radius: 12px;
+  background: #f2f8f3;
+}
+
+.af-verification-reminder p {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  color: #273e33;
+}
+
+.af-verification-reminder a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.af-verification-reminder button {
+  min-width: 44px;
+}
+
+.af-verification-reminder a:focus-visible,
+.af-verification-reminder button:focus-visible,
+.af-security-panel a:focus-visible,
+.af-security-panel button:focus-visible {
+  outline: 3px solid #008f63;
+  outline-offset: 3px;
+}
+
+.af-security-panel {
+  min-width: 0;
+}
+
+.af-security-panel > p:first-of-type {
+  max-width: 68ch;
+}
+
+.af-security-progress {
+  display: grid;
+  gap: 8px;
+  max-width: 460px;
+  margin: 18px 0 10px;
+  font-weight: 600;
+}
+
+.af-security-progress progress {
+  width: 100%;
+  height: 10px;
+  accent-color: #007c59;
+}
+
+.af-security-channels {
+  display: grid;
+}
+
+.af-security-channel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 0;
+  border-top: 1px solid var(--af-border);
+}
+
+.af-security-contact {
+  min-width: 0;
+}
+
+.af-security-contact h3,
+.af-security-contact p {
+  margin: 0 0 4px;
+}
+
+.af-security-contact p {
+  overflow-wrap: anywhere;
+  color: #52665c;
+}
+
+.af-security-contact span {
+  display: inline-block;
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.af-security-contact .is-verified {
+  color: #006644;
+}
+
+.af-security-contact .is-unverified {
+  color: #765a14;
+}
+
+.af-security-contact small {
+  display: block;
+  margin-top: 4px;
+  color: #52665c;
+}
+
+.af-security-panel .af-primary {
+  min-height: 48px;
+  flex-shrink: 0;
+}
+
+.af-security-otp {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  margin-top: 12px;
+  padding-top: 18px;
+  border-top: 1px solid var(--af-border);
+}
+
+.af-security-otp > p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.af-security-timing {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  color: #52665c;
+  font-size: 13px;
+}
+
+.af-security-timing button,
+.af-security-reauth {
+  min-height: 44px;
+  color: #006644;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.af-security-error {
+  color: #a32135 !important;
+}
+
+.af-security-notice {
+  color: #006644 !important;
+}
+
+.af-security-password-link {
+  margin-bottom: 0;
+}
+
+@media (max-width: 600px) {
+  .af-verification-reminder {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .af-verification-reminder p {
+    flex-basis: calc(100% - 60px);
+  }
+
+  .af-verification-reminder a {
+    margin-left: 0;
+  }
+
+  .af-security-channel {
+    align-items: flex-start;
+  }
+
+  .af-security-channel .af-primary {
+    max-width: 45%;
+    white-space: normal;
+  }
+}

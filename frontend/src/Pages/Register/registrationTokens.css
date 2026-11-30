@@ -76,15 +76,15 @@
   --zp-space-5: 40px;
 
   /* Expanded Card & Control Dimensions */
-  --zp-card-max-register: 640px;
+  --zp-card-max-register: 460px;
   --zp-card-max-compact: 560px;
   --zp-card-max-payment: 680px;
   --zp-card-max-review: 760px;
   --zp-form-inner-max: 520px;
   --zp-form-google-max: 400px;
 
-  --zp-input-height: 52px;
-  --zp-btn-height: 52px;
+  --zp-input-height: 48px;
+  --zp-btn-height: 48px;
   --zp-touch-min: 44px;
   --zp-control-radius: 12px;
   --zp-radius-control: 12px;

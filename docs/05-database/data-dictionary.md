@@ -1,13 +1,14 @@
-# Data Dictionary
+# Data dictionary
 
-Authoritative summary of application-owned tables from Flyway `V1`–`V13`:
+This is a high-level map, not a substitute for the SQL migration definitions. Column types, constraints, indexes, and foreign keys must be read from the matching migration file.
 
-| Table | Purpose | Key Columns & Sensitivity |
-| --- | --- | --- |
-| `applicants` | Core applicant/member record | `applicant_id` (PK), `full_name`, `mobile_number` (PII, UK), `email` (PII, UK), `active_email_key`, `pending_mobile_key`, `google_sub` (UK), `affiliate_id` (UK), `payment_status`, `approval_status`, `encrypted_bank_account` (AES-256-GCM) |
-| `applicant_registration_locks` | Pessimistic lock table for mobile reservations | `mobile_number` (PK), `applicant_id`, `expires_at` |
-| `applicant_sessions` | HTTP-only session tokens | `session_id` (PK), `applicant_id` (FK), `token_hash` (SHA-256), `scope` (`ONBOARDING`/`AUTHENTICATED`), `expires_at` |
-| `applicant_verification_codes` | Contact OTP challenges | `id` (PK), `applicant_id` (FK), `channel` (`MOBILE`/`EMAIL`), `code_hash`, `expires_at` |
-| `applicant_login_challenges` | Login OTP challenges | `id` (PK), `applicant_id` (FK), `code_hash`, `expires_at` |
-| `applicant_documents` | Uploaded identity documents | `id` (PK), `applicant_id` (FK), `document_type`, `storage_path` |
-| `payments` | Razorpay order & payment records | `id` (PK), `applicant_id` (FK), `razorpay_order_id` (UK), `razorpay_payment_id` (UK), `amount_paise`, `status` |
+| Data area | Purpose | Source of schema |
+|---|---|---|
+| Applicant and registration | Applicant identity/profile and onboarding state | Ordered SQL files under `backend/src/main/resources/db/migration/`. |
+| Verification/authentication | Verification and authentication challenge/session records | Migrations and current JPA entities. |
+| Membership/payment | Membership and payment/order state | Migrations; live payment behavior is provider/configuration dependent. |
+| Documents/bank | Sensitive applicant document and bank data | Migrations and entities; purpose, access, retention and deletion require approval. |
+| Daily promotions | Per-applicant/day claim, authorization and display state | V14 `V14__add_daily_promotional_delivery.sql`, table `affiliate_popup_daily`. |
+| Password credentials/events | Optional credential and associated security-event persistence | V15 `V15__add_optional_applicant_password_credentials.sql`. |
+
+Do not store actual applicant data, secrets, or production extracts in example fixtures or docs. Schema descriptions must be reconciled with SQL before making changes. See [database design](database-design.md) and [migration guide](database-migrations.md).

@@ -26,7 +26,8 @@
 
 .zp-otp-cells {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns: repeat(6, minmax(0, 48px));
+  justify-content: center;
   gap: 8px;
   width: 100%;
 }
@@ -35,7 +36,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 52px;
+  height: 48px;
   border: 1.5px solid var(--zp-control-border);
   border-radius: var(--zp-control-radius, 12px);
   background: var(--zp-surface);

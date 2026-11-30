@@ -1,0 +1,374 @@
+.af-account-page {
+  width: min(100%, 900px);
+  margin: 0 auto;
+}
+
+.af-account-page-heading {
+  padding-top: 8px;
+}
+
+.af-account-page-heading h1 {
+  margin-top: 0;
+}
+
+.af-account-nav {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 18px;
+  padding: 5px;
+  border: 1px solid var(--af-border);
+  border-radius: 13px;
+  background: #f7f9f7;
+}
+
+.af-account-nav a {
+  display: flex;
+  min-width: 0;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 10px;
+  border-radius: 9px;
+  color: #43584c;
+  font-weight: 600;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.af-account-nav a:hover {
+  background: #edf4ef;
+}
+
+.af-account-nav a[aria-current="page"] {
+  background: #e6f2e9;
+  color: #075b40;
+}
+
+.af-account-content {
+  min-width: 0;
+}
+
+.af-account-panel {
+  margin: 0;
+}
+
+.af-account-panel > p:first-of-type {
+  max-width: 68ch;
+}
+
+.af-account-profile-summary,
+.af-account-membership-summary {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin: 18px 0;
+}
+
+.af-account-avatar {
+  display: grid;
+  width: 52px;
+  height: 52px;
+  flex: 0 0 52px;
+  place-items: center;
+  border: 1px solid #d5e5d9;
+  border-radius: 50%;
+  background: #edf5ef;
+  color: #075b40;
+  font-size: 21px;
+  font-weight: 700;
+}
+
+.af-account-profile-summary > div,
+.af-account-membership-summary > div {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+}
+
+.af-account-profile-summary strong,
+.af-account-membership-summary strong {
+  overflow-wrap: anywhere;
+  color: #142820;
+  font-size: 16px;
+}
+
+.af-account-profile-summary span:not(.af-account-avatar),
+.af-account-membership-summary > div > span {
+  color: #52665c;
+  font-size: 13px;
+}
+
+.af-account-profile-form {
+  display: grid;
+  justify-items: start;
+  width: min(100%, 500px);
+  gap: 8px;
+}
+
+.af-account-profile-form label {
+  margin: 0;
+  color: #273e33;
+  font-weight: 600;
+}
+
+.af-account-profile-form input {
+  width: 100%;
+  min-height: 48px;
+}
+
+.af-account-profile-form .af-primary,
+.af-account-actions .af-primary {
+  min-height: 48px;
+}
+
+.af-account-details {
+  display: grid;
+  gap: 0;
+  margin: 24px 0 0;
+  border-top: 1px solid var(--af-border);
+}
+
+.af-account-details > div {
+  display: grid;
+  grid-template-columns: minmax(130px, 0.35fr) minmax(0, 1fr);
+  gap: 12px;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--af-border);
+}
+
+.af-account-details dt {
+  color: #52665c;
+  font-weight: 600;
+}
+
+.af-account-details dd {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.af-account-details dd small {
+  color: #52665c;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.af-account-details dd .is-verified,
+.af-account-status.is-verified {
+  color: #075b40;
+}
+
+.af-account-details dd .is-unverified {
+  color: #52665c;
+}
+
+.af-account-status {
+  margin-left: auto;
+  padding: 5px 10px;
+  border: 1px solid var(--af-border);
+  border-radius: 999px;
+  background: #f7f9f7;
+  color: #43584c;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.af-account-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+  margin-top: 18px;
+}
+
+.af-account-actions a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.af-account-feedback {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.af-account-feedback p,
+.af-account-error {
+  color: #a32135 !important;
+}
+
+.af-account-success {
+  color: #075b40 !important;
+}
+
+.af-account-feedback button {
+  min-height: 44px;
+}
+
+.af-account-panel a.af-primary {
+  text-decoration: none;
+}
+
+.af-password-panel {
+  padding: 24px;
+}
+
+.af-password-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  margin-bottom: 12px;
+}
+
+.af-password-heading h2 {
+  margin: 0 0 5px;
+}
+
+.af-password-heading p,
+.af-password-session-note {
+  margin: 0;
+  color: #52665c;
+}
+
+.af-password-icon {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  place-items: center;
+  border: 1px solid #d5e5d9;
+  border-radius: 12px;
+  background: #edf5ef;
+  color: #075b40;
+}
+
+.af-password-session-note {
+  margin: 12px 0;
+  font-size: 13px;
+}
+
+.af-password-form {
+  display: grid;
+  width: min(100%, 520px);
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.af-password-form .zp-form-field {
+  min-width: 0;
+  margin: 0;
+}
+
+.af-password-form .zp-password-guidance,
+.af-password-form .zp-password-match {
+  margin: -5px 0 0;
+}
+
+.af-password-recovery-link {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-self: end;
+  margin-top: -10px;
+  color: #075b40;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.af-password-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.af-password-actions > button {
+  min-height: 48px;
+}
+
+.af-password-actions > button:last-child {
+  min-width: 180px;
+}
+
+.af-password-panel > .zp-primary-button {
+  min-height: 48px;
+  margin-top: 12px;
+}
+
+.af-password-panel :where(a, button):focus-visible {
+  outline: 3px solid #008f63;
+  outline-offset: 3px;
+}
+
+@media (max-width: 700px) {
+  .af-account-nav {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .af-account-page-heading {
+    padding-top: 0;
+  }
+
+  .af-account-nav {
+    gap: 5px;
+    padding: 4px;
+  }
+
+  .af-account-nav a {
+    padding: 8px 6px;
+    font-size: 12px;
+  }
+
+  .af-account-details > div {
+    grid-template-columns: 1fr;
+    gap: 5px;
+  }
+
+  .af-account-membership-summary {
+    align-items: flex-start;
+  }
+
+  .af-account-status {
+    margin-left: auto;
+    max-width: 42%;
+    white-space: normal;
+    text-align: center;
+  }
+
+  .af-account-actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .af-password-panel {
+    padding: 20px;
+  }
+
+  .af-password-actions {
+    align-items: stretch;
+  }
+
+  .af-password-actions > button {
+    flex: 1 1 140px;
+  }
+
+  .af-account-actions .af-primary,
+  .af-account-actions a {
+    justify-content: center;
+  }
+}

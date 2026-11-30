@@ -1,14 +1,20 @@
-# Authoritative Business Rules
+# Business rules
 
-1. **Registration & Reservations**:
-   - Indian mobile numbers are normalized to `+91XXXXXXXXXX`.
-   - Email addresses are validated by `EmailContactPolicy` (disposable domain blocking + configurable provider allowlist) before database access.
-   - Duplicate verified emails (`findByEmailIgnoreCaseAndEmailVerifiedAtIsNotNull`) and verified mobiles are rejected.
-   - Unverified draft reservations expire after `app.registration.pending-reservation-ttl` (default 30 minutes) and can be reclaimed without deleting historical rows.
-2. **Verification Sequence**:
-   - Mobile OTP verification must succeed before email OTP delivery is permitted.
-3. **Membership Activation & Admin Approval**:
-   - **Current Policy**: Verified ₹599 Razorpay payment capture **immediately activates** membership and issues a permanent Affiliate ID (`ZP-YYMMDD-XXX`) without waiting for manual admin approval. (Note: Older `PRODUCT.md` text stating payment/activation are out of scope is superseded by `V10`–`V13` and `ApplicantPaymentController`.)
-4. **Payment Receipts**:
-   - Available only when `membership?.paymentId || membership?.orderId` is present for the authenticated owner.
-   - Download filename format: `ZayloPe-Receipt-{receiptNumber}.pdf`.
+## Interpretation
+
+The rules below distinguish observable source behavior from approved product policy. Do not use implementation details, test fixtures, demo content, or configuration defaults as management authorization.
+
+## Source-observable behavior
+
+- Registration and verification APIs validate and persist applicant state.
+- OTP challenges use purpose-specific flows and configured delivery.
+- Membership and payment responses are server-derived; frontend display is not authority for payment or entitlement.
+- Password, document, bank, and OTP capabilities have configuration and security dependencies.
+- Daily-promotion records are associated with applicant/date and have claim/authorization/display acknowledgement operations.
+- Affiliate catalog and earnings content in the frontend is demonstration content, not an actual inventory, commission, or payout record.
+
+## Pending Management Confirmation
+
+Required identity/verification fields; account approval criteria; membership price, entitlement and term; payment/refund/tax treatment; referral eligibility, attribution window, commission calculation, reversals and payouts; promotion eligibility and rewards; document purpose/access/deletion/retention; supported contact-change procedure; and legal/consent notices. Refer to [the decision register](pending-business-decisions.md).
+
+Do not make these rules stricter or broader in documentation until management records the decision. Implementation remains subject to applicable legal and security review.

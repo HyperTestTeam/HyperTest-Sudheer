@@ -1,5 +1,13 @@
-# Secondary Modules (Documents, Bank Details, Admin)
+# Secondary backend modules
 
-- **Document Upload (`document/`)**: `ApplicantDocumentController.java` handles multipart document uploads after mobile+email verification and consent (`V5`). Not active in the primary 3-step registration UI.
-- **Bank Details (`applicant/`)**: `ApplicantBankDetailsController.java` and `BankEncryptionService.java` encrypt account numbers using AES-256-GCM. See [Known Issues](../12-project-status/known-issues.md) regarding `BANK_ENCRYPTION_KEY` fallback.
-- **Admin (`admin/`)**: `AdminController.java` and `AdminDashboard.jsx` (`/admin`, `/admin/approvals`) provide filtered applicant listing and review actions.
+The repository also contains source modules for document handling, bank details, administration, affiliate identifiers and operational workflows. Their presence does not establish that the corresponding product capability is enabled, approved, or production-ready.
+
+## Sensitive-data boundaries
+
+Document uploads, bank details, and administrative endpoints require explicit confirmation of authorization, collection purpose, storage, encryption, retention/deletion, audit access and operational ownership. Never use real personal data in reusable fixtures, screenshots, logs, or documentation.
+
+## Affiliate-related modules
+
+Daily promotion state is persisted by the backend and described in [daily promotions](daily-promotions.md); the related schema is V14. Frontend campaign/catalog/earnings content remains demonstration content unless management and technical evidence establish otherwise. No live commission ledger or payout behavior is asserted here.
+
+See [pending decisions](../02-requirements/pending-business-decisions.md), [security architecture](../08-security/security-architecture.md), and [feature traceability](../03-architecture/feature-traceability.md).

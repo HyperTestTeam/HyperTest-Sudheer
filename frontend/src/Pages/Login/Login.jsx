@@ -1,7 +1,17 @@
-import { messages } from '../../utils/messages';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { Mail, Smartphone, User } from 'lucide-react';
+import {
+  ArrowLeft,
+  Eye,
+  EyeOff,
+  KeyRound,
+  LockKeyhole,
+  LogIn,
+  MessageCircle,
+  ShieldCheck,
+  Smartphone,
+  UserRound,
+} from 'lucide-react';
 import API from '../../Services/api';
 import AuthLayout from '../../Components/Auth/AuthLayout';
 import {
@@ -15,16 +25,20 @@ import GoogleAuthButton from '../../Components/Auth/GoogleAuthButton';
 import GoogleAccountCard from '../../Components/Auth/GoogleAccountCard';
 import AccountNotFound from '../../Components/Auth/AccountNotFound';
 import AuthDivider from '../../Components/Auth/AuthDivider';
+import VerifiedContactGuidance from '../../Components/Auth/VerifiedContactGuidance';
 import OtpInput from '../Register/components/OtpInput';
 import {
   getEmailDomainSuggestion,
-  maskLoginIdentifier,
   normalizeLoginIdentifier,
   validateLoginIdentifier,
   validateEmail,
 } from '../../utils/validation';
-import { resolvePostAuthRoute } from '../../utils/authRedirect';
-import { applyLoginCooldown, loginRequestCooldown } from '../../utils/loginCooldown';
+import { hasActiveMembership, resolvePostAuthRoute } from '../../utils/authRedirect';
+import { applyLoginCooldown, loginRequestCooldown, retryDeadline } from '../../utils/loginCooldown';
+import { passwordLoginEnabled } from '../../features/auth/passwordLogin';
+import { passwordRecoveryEnabled } from '../../features/auth/passwordRecovery';
+import PasswordSuccessDialog from '../../features/auth/PasswordSuccessDialog';
+import '../CreatePassword/CreatePassword.css';
 import './Login.css';
 
 function formatCountdown(seconds) {
@@ -33,32 +47,81 @@ function formatCountdown(seconds) {
   return `${minutes}:${remainder}`;
 }
 
+function restoreLoginChallenge() {
+    try {
+      const raw = sessionStorage.getItem('zaylopeLoginChallenge');
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed.challengeId === 'string' && typeof parsed.identifier === 'string'
+          && normalizeLoginIdentifier(parsed.identifier) && parsed.expiresAt > Date.now() + (parsed.serverOffsetMs || 0)) {
+        parsed.maskedDestination = 'Your verified email or mobile';
+        return parsed;
+      }
+      sessionStorage.removeItem('zaylopeLoginChallenge');
+    } catch {
+      // Ignore storage errors
+    }
+    return null;
+}
+
+
 export default function Login() {
   const navigate = useNavigate();
   const location = useLocation();
+  const [isNarrowViewport, setIsNarrowViewport] = useState(() => window.innerWidth <= 340);
+  const registrationRecovery = location.state?.registrationRecovery === true;
+  const passwordUpdated = location.state?.passwordUpdated === true;
 
-  // Manual OTP login state
-  const [identifier, setIdentifier] = useState('');
+  // Password and OTP sign-in state
+  const [initialChallenge] = useState(restoreLoginChallenge);
+  const [loginMethod, setLoginMethod] = useState(passwordLoginEnabled ? 'password' : 'otp');
+  const [password, setPassword] = useState('');
+  const [passwordShown, setPasswordShown] = useState(false);
+  const [passwordRetryAt, setPasswordRetryAt] = useState(0);
+  const [passwordSuccess, setPasswordSuccess] = useState(null);
+  const passwordNavigationRef = useRef(false);
+  const [identifier, setIdentifier] = useState(
+    registrationRecovery
+      ? location.state?.identifier || ''
+      : initialChallenge?.identifier || ''
+  );
+  const [identifierTypeHint, setIdentifierTypeHint] = useState(null);
   const [identifierTouched, setIdentifierTouched] = useState(false);
   const [submitAttempted, setSubmitAttempted] = useState(false);
-  const [otpChallenge, setOtpChallenge] = useState(null);
+  const [otpChallenge, setOtpChallenge] = useState(registrationRecovery ? null : initialChallenge);
   const [otpDigits, setOtpDigits] = useState(Array(6).fill(''));
   const [otpNotice, setOtpNotice] = useState('');
+  const navigationTimer = useRef(null);
+  const [verificationRetryAt, setVerificationRetryAt] = useState(0);
+  const [challengeLocked, setChallengeLocked] = useState(false);
   const [otpVerifiedSuccess, setOtpVerifiedSuccess] = useState(false);
+  const [otpPasswordWorkflow, setOtpPasswordWorkflow] = useState('idle');
+  const [otpPasswordError, setOtpPasswordError] = useState('');
   const [formError, setFormError] = useState('');
-  const [rejectedIdentifier, setRejectedIdentifier] = useState(null);
   const [requestFieldError, setRequestFieldError] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [recoveryMode, setRecoveryMode] = useState(false);
+  const [recoveryMode, setRecoveryMode] = useState(
+    registrationRecovery || Boolean(initialChallenge?.recovery)
+  );
   const [requestCooldowns, setRequestCooldowns] = useState({ identifiers: {}, ipDeadline: 0 });
   const identifierInputRef = useRef(null);
+  const passwordInputRef = useRef(null);
   const requestSeqRef = useRef(0);
   const submitLockRef = useRef(false);
+  const otpPasswordStatusLockRef = useRef(false);
+
+  useEffect(() => {
+    const updateViewport = () => setIsNarrowViewport(window.innerWidth <= 340);
+    window.addEventListener('resize', updateViewport);
+    return () => window.removeEventListener('resize', updateViewport);
+  }, []);
 
   // Google & session state
   const [googleLoading, setGoogleLoading] = useState(false);
   const [checkingSession, setCheckingSession] = useState(true);
   const [activeUser, setActiveUser] = useState(null);
+  const [membershipCheckError, setMembershipCheckError] = useState('');
+  const [sessionCheckAttempt, setSessionCheckAttempt] = useState(0);
   const [loggingOut, setLoggingOut] = useState(false);
   const [notFoundState, setNotFoundState] = useState(null); // { identifier, identifierType, pictureUrl }
 
@@ -71,11 +134,23 @@ export default function Login() {
   const [linkingLoading, setLinkingLoading] = useState(false);
 
   const [now, setNow] = useState(() => Date.now());
+  const cancelPendingLogin = useCallback(() => {
+    clearTimeout(navigationTimer.current);
+    requestSeqRef.current += 1;
+  }, []);
 
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, []);
+    return () => { clearInterval(timer); cancelPendingLogin(); };
+  }, [cancelPendingLogin]);
+
+  useEffect(() => {
+    try {
+      if (otpChallenge) sessionStorage.setItem('zaylopeLoginChallenge', JSON.stringify(otpChallenge));
+      else sessionStorage.removeItem('zaylopeLoginChallenge');
+    } catch { /* Session storage is optional; backend challenge ownership remains authoritative. */ }
+  }, [otpChallenge]);
+
 
   useEffect(() => {
     let isMounted = true;
@@ -86,6 +161,50 @@ export default function Login() {
         const sessionData = response?.data;
 
         if (sessionData?.authenticated && sessionData?.sessionState === 'ACTIVE') {
+          const canContinueToDashboard = sessionData.canAccessDashboard ||
+            ['DASHBOARD', 'WELCOME', 'MEMBERSHIP_OVERVIEW'].includes(sessionData.eligibleStep);
+          if (canContinueToDashboard) {
+            try {
+              const membershipResponse = await API.get('/applicants/me/membership');
+              if (!isMounted) return;
+              const membership = membershipResponse?.data;
+              if (hasActiveMembership(membership)) {
+                navigate('/affiliate', { replace: true });
+                return;
+              }
+              navigate('/register?step=4', { replace: true });
+              return;
+            } catch (membershipError) {
+              if (!isMounted) return;
+              if (membershipError.response?.status === 401) {
+                setActiveUser(null);
+                setFormError('Your session expired. Please sign in again.');
+              } else if (membershipError.response?.data?.code === 'PASSWORD_SETUP_REQUIRED'
+                  && sessionData.identityAuthenticated === true) {
+                try {
+                  const { data: passwordStatus } = await API.get('/applicants/me/password/status');
+                  if (passwordStatus?.configured === false && passwordStatus.eligibleStep !== 'RESTRICTED') {
+                    navigate('/create-password', {
+                      replace: true,
+                      state: { automaticPasswordSetup: true },
+                    });
+                    return;
+                  }
+                  setActiveUser(sessionData);
+                  setMembershipCheckError('We could not confirm your membership. Retry the check before continuing.');
+                } catch {
+                  setActiveUser(sessionData);
+                  setMembershipCheckError('Password setup could not be confirmed. Retry the check before continuing.');
+                }
+              } else {
+                setActiveUser(sessionData);
+                setMembershipCheckError(
+                  'We could not confirm your membership. Retry the check before continuing.'
+                );
+              }
+              return;
+            }
+          }
           setActiveUser(sessionData);
           return;
         }
@@ -128,43 +247,228 @@ export default function Login() {
     return () => {
       isMounted = false;
     };
-  }, [navigate]);
+  }, [navigate, sessionCheckAttempt]);
 
   const trimmedIdentifier = identifier.trim();
+  const identifierType = trimmedIdentifier
+    ? (trimmedIdentifier.includes('@') ? 'email' : 'mobile')
+    : identifierTypeHint;
   const liveIdentifierError = recoveryMode ? validateEmail(identifier) : validateLoginIdentifier(identifier);
-  const identifierFieldError = (requestFieldError ? formError : '') || ((identifierTouched || submitAttempted) && liveIdentifierError ? liveIdentifierError : '');
+  const shouldShowIdentifierError = (identifierTouched && identifier.length > 0) || submitAttempted;
+  const identifierValidationMessage = recoveryMode
+    ? liveIdentifierError
+    : trimmedIdentifier
+      ? 'Enter a valid mobile number or email.'
+      : 'Enter your mobile number or email.';
+  const identifierFieldError = (requestFieldError ? formError : '')
+    || (shouldShowIdentifierError && liveIdentifierError ? identifierValidationMessage : '');
   const identifierSuggestion =
     (identifierTouched || submitAttempted) && trimmedIdentifier.includes('@')
       ? getEmailDomainSuggestion(identifier)
       : null;
 
-  const dynamicLeadingIcon = trimmedIdentifier.includes('@') ? (
-    <Mail size={18} strokeWidth={1.9} />
-  ) : /^[\d+]/.test(trimmedIdentifier) ? (
-    <Smartphone size={18} strokeWidth={1.9} />
-  ) : (
-    <User size={18} strokeWidth={1.9} />
-  );
 
-  const routeAfterAuth = (eligibleStep, options = {}) => {
-    const targetRoute = resolvePostAuthRoute(eligibleStep);
-    if (eligibleStep) {
-      navigate(targetRoute, {
-        replace: true,
-        state: options.justAuthenticated ? { justAuthenticated: true } : undefined,
+  const routeAfterAuth = async (options = {}) => {
+    let sessionData;
+    try {
+      const { data } = await API.get('/auth/session');
+      if (data?.authenticated !== true || data?.sessionState !== 'ACTIVE') {
+        setFormError('Your sign-in session expired. Please sign in again.');
+        return false;
+      }
+      sessionData = data;
+    } catch (failure) {
+      setFormError(failure.response
+        ? 'We could not confirm your account status. Please retry.'
+        : 'Unable to connect. Please try again.');
+      return false;
+    }
+
+    let authoritativeStep = sessionData.eligibleStep;
+    if (sessionData.identityAuthenticated === true) {
+      try {
+        const passwordStatus = options.passwordStatus
+          || (await API.get('/applicants/me/password/status')).data;
+        if (typeof passwordStatus?.configured !== 'boolean'
+            || typeof passwordStatus?.eligibleStep !== 'string') {
+          throw new Error('Password status was incomplete.');
+        }
+        if (passwordStatus.configured === false && passwordStatus.eligibleStep !== 'RESTRICTED') {
+          navigate('/create-password', {
+            replace: true,
+            state: { automaticPasswordSetup: true },
+          });
+          return true;
+        }
+        authoritativeStep = passwordStatus.eligibleStep;
+      } catch (failure) {
+        if (failure.response?.data?.code === 'PASSWORD_CREATION_DISABLED') {
+          authoritativeStep = sessionData.eligibleStep;
+        } else if (failure.response?.data?.code === 'PASSWORD_SETUP_REQUIRED') {
+          navigate('/create-password', {
+            replace: true,
+            state: { automaticPasswordSetup: true },
+          });
+          return true;
+        } else {
+          setFormError(failure.response?.status === 401
+            ? 'Your sign-in session expired. Please sign in again.'
+            : 'Password setup could not be confirmed. Please retry.');
+          return false;
+        }
+      }
+    }
+
+    if (!authoritativeStep) {
+      setFormError('Your next account step could not be confirmed. Please retry.');
+      return false;
+    }
+
+    let targetRoute = resolvePostAuthRoute(authoritativeStep);
+    if (targetRoute === '/affiliate') {
+      if (sessionData.canAccessDashboard !== true) {
+        targetRoute = '/register?step=4';
+      } else {
+        try {
+          const { data: membership } = await API.get('/applicants/me/membership');
+          if (!hasActiveMembership(membership)) targetRoute = '/register?step=4';
+        } catch (failure) {
+          setFormError(failure.response?.status === 401
+            ? 'Your sign-in session expired. Please sign in again.'
+            : 'We could not confirm your membership. Please retry.');
+          return false;
+        }
+      }
+    }
+
+    navigate(targetRoute, {
+      replace: true,
+      state: options.justAuthenticated ? { justAuthenticated: true } : undefined,
+    });
+    return true;
+  };
+
+  const checkOtpPasswordSetup = async (fallbackEligibleStep) => {
+    if (otpPasswordStatusLockRef.current) return;
+    otpPasswordStatusLockRef.current = true;
+    setOtpPasswordWorkflow('checking');
+    setOtpPasswordError('');
+    const requestSeq = requestSeqRef.current;
+    try {
+      const statusResult = await API.get('/applicants/me/password/status');
+      if (requestSeq !== requestSeqRef.current) return;
+
+      const statusData = statusResult?.data;
+      if (typeof statusData?.configured !== 'boolean' || typeof statusData?.eligibleStep !== 'string') {
+        setOtpPasswordWorkflow('unavailable');
+        setOtpPasswordError('Your sign-in is verified, but required password setup could not be confirmed. Retry the check to continue.');
+        return;
+      }
+      const continued = await routeAfterAuth({
+        justAuthenticated: true,
+        passwordStatus: statusData,
       });
+      if (!continued) {
+        setOtpPasswordWorkflow('unavailable');
+        setOtpPasswordError('Your account or membership status could not be confirmed. Retry to continue.');
+      }
+    } catch (failure) {
+      if (requestSeq === requestSeqRef.current) {
+        if (failure.response?.data?.code === 'PASSWORD_CREATION_DISABLED') {
+          navigate(resolvePostAuthRoute(fallbackEligibleStep), { replace: true });
+        } else if (failure.response?.status === 401) {
+          navigate('/login', { replace: true });
+        } else {
+          setOtpPasswordWorkflow('unavailable');
+          setOtpPasswordError('Your sign-in is verified, but required password setup could not be confirmed. Retry the check to continue.');
+        }
+      }
+    } finally {
+      otpPasswordStatusLockRef.current = false;
+    }
+  };
+
+  const continuePasswordLogin = () => {
+    if (!passwordSuccess || passwordNavigationRef.current) return;
+    passwordNavigationRef.current = true;
+    clearTimeout(navigationTimer.current);
+    routeAfterAuth({ justAuthenticated: true });
+  };
+
+  const switchLoginMethod = (method) => {
+    if (loading || googleLoading || Boolean(passwordSuccess)) return;
+    setLoginMethod(method);
+    setRecoveryMode(false);
+    setPassword('');
+    setPasswordShown(false);
+    setFormError('');
+    setRequestFieldError(false);
+    setSubmitAttempted(false);
+    setIdentifierTouched(false);
+    setTimeout(() => {
+      if (method === 'password' && normalizeLoginIdentifier(identifier)) {
+        passwordInputRef.current?.focus();
+      } else {
+        identifierInputRef.current?.focus();
+      }
+    }, 0);
+  };
+
+  const handlePasswordLogin = async (event) => {
+    event.preventDefault();
+    setSubmitAttempted(true);
+    if (submitLockRef.current || loading || googleLoading || passwordRetryAt > Date.now() || passwordSuccess) return;
+    if (validateLoginIdentifier(identifier) || !password) {
+      if (validateLoginIdentifier(identifier)) {
+        identifierInputRef.current?.focus();
+      } else {
+        passwordInputRef.current?.focus();
+      }
+      setFormError('');
       return;
     }
-    const from = location.state?.from?.pathname;
-    if (from && from !== '/login') {
-      navigate(from, { replace: true });
-      return;
+    submitLockRef.current = true;
+    setLoading(true);
+    setFormError('');
+    const seq = ++requestSeqRef.current;
+    try {
+      const { data } = await API.post('/auth/password/login', { identifier: normalizeLoginIdentifier(identifier), password }, { timeout: 15000 });
+      if (seq !== requestSeqRef.current) return;
+      if (data.authenticated !== true || data.sessionScope !== 'AUTHENTICATED' || !data.eligibleStep) throw new Error('Authentication not confirmed.');
+      setPassword('');
+      setSubmitAttempted(false);
+      setOtpChallenge(null);
+      setPasswordSuccess(data.eligibleStep);
+    } catch (failure) {
+      if (seq !== requestSeqRef.current) return;
+      if (failure.response?.status === 429) {
+        const data = failure.response.data;
+        const deadline = retryDeadline(data, failure.response.headers, Date.now());
+        setPasswordRetryAt(deadline);
+        setFormError('Too many sign-in attempts. Try again later or use a verification code.');
+      } else if (failure.response?.status === 403 && failure.response?.data?.code === 'ACCOUNT_RESTRICTED') {
+        setFormError('This account is restricted. Contact support for help.');
+      } else if (failure.response?.status === 401) {
+        setFormError('Invalid login credentials.');
+      } else {
+        setFormError(failure.response
+          ? 'Sign-in service is temporarily unavailable. Please try again.'
+          : 'Unable to connect. Please try again.');
+      }
+    } finally {
+      if (seq === requestSeqRef.current) {
+        submitLockRef.current = false;
+        setLoading(false);
+      }
     }
-    navigate('/register', { replace: true });
   };
 
   const resetToFreshLogin = (clearIdentifier = false) => {
-    setRejectedIdentifier(null);
+    // Retire this client's abandoned challenge. Backend expiry/cooldown remain authoritative;
+    // a later issuance replaces the old issuance ID and hash rather than reusing its code.
+    clearTimeout(navigationTimer.current);
+    setVerificationRetryAt(0);
+    setChallengeLocked(false);
     setRequestFieldError(false);
     requestSeqRef.current += 1;
     submitLockRef.current = false;
@@ -173,17 +477,29 @@ export default function Login() {
     setOtpDigits(Array(6).fill(''));
     setOtpNotice('');
     setOtpVerifiedSuccess(false);
+    setOtpPasswordWorkflow('idle');
+    setOtpPasswordError('');
+    otpPasswordStatusLockRef.current = false;
     setLinkingState(null);
     setLinkingChallengeSent(false);
     setLinkingOtpDigits(Array(6).fill(''));
     setLinkingNotice('');
     setFormError('');
     setSubmitAttempted(false);
+    setIdentifierTouched(false);
     if (clearIdentifier) {
       setIdentifier('');
-      setIdentifierTouched(false);
+      setIdentifierTypeHint(null);
       setTimeout(() => identifierInputRef.current?.focus(), 0);
     }
+  };
+
+  const switchContactType = (type) => {
+    if (loading || googleLoading) return;
+    resetToFreshLogin(true);
+    setPassword('');
+    setPasswordShown(false);
+    setIdentifierTypeHint(type);
   };
 
   const handleRequestOtp = async (e) => {
@@ -198,14 +514,14 @@ export default function Login() {
       return;
     }
 
-    if (!recoveryMode && rejectedIdentifier === (normalizeLoginIdentifier(identifier) || identifier.trim())) return;
-
     const requestSeq = ++requestSeqRef.current;
     submitLockRef.current = true;
     setLoading(true);
     setFormError('');
     setOtpNotice('');
     setOtpVerifiedSuccess(false);
+    setOtpPasswordWorkflow('idle');
+    setOtpPasswordError('');
 
     try {
       const cleanIdentifier = normalizeLoginIdentifier(identifier) || identifier.trim();
@@ -217,16 +533,7 @@ export default function Login() {
       const data = response.data;
       if (!recoveryMode && data.outcome && data.outcome !== 'CHALLENGE_INITIATED') {
         setOtpChallenge(null);
-        setRequestFieldError(true);
-        if (data.outcome === 'ACCOUNT_NOT_FOUND') setRejectedIdentifier(cleanIdentifier);
-        const contact = cleanIdentifier.includes('@') ? 'email address' : 'mobile number';
-        setFormError(data.outcome === 'ACCOUNT_NOT_FOUND'
-          ? (contact === 'email address' ? messages.accountEmailMissing : messages.accountMobileMissing)
-          : data.outcome === 'CONTACT_VERIFICATION_REQUIRED'
-            ? 'This contact needs verification. Please recover your saved registration or contact support.'
-            : data.outcome === 'REQUEST_LIMITED'
-              ? 'Please wait before requesting another code.'
-              : 'We cannot sign you in with this account. Please contact support.');
+        setFormError('We could not start verification. Please retry or use a trusted sign-in method.');
         return;
       }
       if (data.accepted !== true || typeof data.challengeId !== 'string' || !data.challengeId.trim()) {
@@ -244,7 +551,7 @@ export default function Login() {
         challengeId: data.challengeId,
         recovery: recoveryMode,
         identifier: cleanIdentifier,
-        maskedDestination: maskLoginIdentifier(cleanIdentifier),
+        maskedDestination: 'Your verified email or mobile',
         serverOffsetMs,
         resendAt: Number.isFinite(resendAt)
           ? resendAt
@@ -254,15 +561,16 @@ export default function Login() {
           : nowMs + serverOffsetMs + Number(data.expiresInSeconds || 300) * 1000,
       });
       setOtpDigits(Array(6).fill(''));
+      setChallengeLocked(false);
+      setVerificationRetryAt(0);
       setOtpNotice(
         data.message ||
-          'If an eligible account matches, a 6-digit verification code has been sent.'
+        'If an eligible account matches, a 6-digit verification code has been sent.'
       );
     } catch (err) {
       if (requestSeq !== requestSeqRef.current) return;
       const status = err.response?.status;
       const code = err.response?.data?.code;
-      const retryAfter = Number(err.response?.data?.retryAfterSeconds || 60);
       if (status === 429) {
         const responseNow = Date.now();
         setNow(responseNow);
@@ -271,9 +579,9 @@ export default function Login() {
           setOtpChallenge((current) =>
             current
               ? {
-                  ...current,
-                  resendAt: Date.now() + current.serverOffsetMs + retryAfter * 1000,
-                }
+                ...current,
+                resendAt: retryDeadline(err.response?.data, err.response?.headers) + current.serverOffsetMs,
+              }
               : current
           );
         }
@@ -283,8 +591,8 @@ export default function Login() {
         const backendError = err.response?.data?.errors?.[0]?.message;
         setFormError(
           backendError ||
-            err.response?.data?.detail ||
-            'Enter a valid 10-digit mobile number or email address.'
+          err.response?.data?.detail ||
+          'Enter a valid 10-digit mobile number or email address.'
         );
       } else if (
         status === 503 ||
@@ -293,7 +601,7 @@ export default function Login() {
       ) {
         setFormError(
           err.response?.data?.detail ||
-            'Verification service is temporarily unavailable. Your input is preserved — please retry shortly.'
+          'Verification service is temporarily unavailable. Your input is preserved — please retry shortly.'
         );
       } else if (!err.response) {
         setFormError(
@@ -302,7 +610,7 @@ export default function Login() {
       } else {
         setFormError(
           err.response?.data?.detail ||
-            'Unable to send verification code right now. Please try again.'
+          'Unable to send verification code right now. Please try again.'
         );
       }
     } finally {
@@ -315,7 +623,7 @@ export default function Login() {
 
   const handleVerifyOtp = async (e) => {
     e.preventDefault();
-    if (loading || submitLockRef.current || !otpChallenge) return;
+    if (loading || submitLockRef.current || !otpChallenge || otpVerifiedSuccess || challengeLocked || verificationRetryAt > Date.now()) return;
 
     const code = otpDigits.join('');
     if (code.length !== 6 || otpDigits.some((d) => !/^\d$/.test(d))) {
@@ -336,16 +644,31 @@ export default function Login() {
       });
       if (requestSeq !== requestSeqRef.current) return;
 
+      if (response.data?.authenticated !== true || response.data?.sessionScope !== 'AUTHENTICATED' || !response.data?.eligibleStep) {
+        setFormError('Authentication could not be confirmed. Please retry.');
+        return;
+      }
+
       setOtpVerifiedSuccess(true);
-      setTimeout(() => {
-        routeAfterAuth(response.data?.eligibleStep, { justAuthenticated: true });
-      }, 300);
+      setOtpDigits(Array(6).fill(''));
+      try { sessionStorage.removeItem('zaylopeLoginChallenge'); } catch { /* Optional storage. */ }
+      if (!otpChallenge.recovery) {
+        await checkOtpPasswordSetup(response.data.eligibleStep);
+      } else {
+        await routeAfterAuth({
+          justAuthenticated: true,
+        });
+      }
     } catch (err) {
       if (requestSeq !== requestSeqRef.current) return;
       const status = err.response?.status;
       const codeName = err.response?.data?.code;
-      if (status === 429 || codeName === 'OTP_ATTEMPTS_EXCEEDED') {
+      if (codeName === 'OTP_ATTEMPTS_EXCEEDED') {
+        setChallengeLocked(true);
         setFormError('Too many incorrect attempts. Request a new code after the timer ends.');
+      } else if (status === 429) {
+        setVerificationRetryAt(retryDeadline(err.response?.data, err.response?.headers));
+        setFormError('Too many verification attempts. Wait for the retry timer.');
       } else if (status === 410 || codeName === 'OTP_EXPIRED') {
         setFormError('This verification code has expired. Request a new code below.');
       } else if (status === 503 || codeName === 'DATABASE_UNAVAILABLE') {
@@ -382,7 +705,7 @@ export default function Login() {
       const data = response.data;
 
       if (data.status === 'AUTHENTICATED') {
-        routeAfterAuth(data.eligibleStep, { justAuthenticated: true });
+        routeAfterAuth({ justAuthenticated: true });
       } else if (data.status === 'ACCOUNT_NOT_FOUND') {
         setNotFoundState({
           identifier: data.email || '',
@@ -413,19 +736,19 @@ export default function Login() {
       } else if (status === 401 || code === 'INVALID_GOOGLE_TOKEN' || code === 'GOOGLE_EMAIL_UNVERIFIED') {
         setFormError(
           err.response?.data?.detail ||
-            'We could not verify your Google account. Please sign in with Google again or use mobile/email OTP.'
+          'We could not verify your Google account. Please sign in with Google again or use mobile/email OTP.'
         );
       } else if (code === 'GOOGLE_IDENTITY_CONFLICT') {
         setFormError(
           err.response?.data?.detail ||
-            'This account is already linked to another Google profile.'
+          'This account is already linked to another Google profile.'
         );
       } else if (!err.response) {
         setFormError('Unable to reach ZayloPe servers. Please check your internet connection.');
       } else {
         setFormError(
           err.response?.data?.detail ||
-            'Google sign-in could not be completed. Please try again or use your mobile or email.'
+          'Google sign-in could not be completed. Please try again or use your mobile or email.'
         );
       }
     } finally {
@@ -479,8 +802,8 @@ export default function Login() {
     setFormError('');
 
     try {
-      const res = await API.post('/auth/google/link/verify', { otpCode: code });
-      routeAfterAuth(res.data?.eligibleStep, { justAuthenticated: true });
+      await API.post('/auth/google/link/verify', { otpCode: code });
+      routeAfterAuth({ justAuthenticated: true });
     } catch (err) {
       if (err.response?.status === 401) {
         setLinkingState(null);
@@ -488,7 +811,7 @@ export default function Login() {
       } else {
         setFormError(
           err.response?.data?.detail ||
-            'Invalid or expired verification code. Please check and try again.'
+          'Invalid or expired verification code. Please check and try again.'
         );
       }
     } finally {
@@ -541,10 +864,10 @@ export default function Login() {
   const activeIdentityAuthenticated = Boolean(activeUser && (activeUser.identityAuthenticated
     ?? (activeUser.sessionScope === 'AUTHENTICATED')));
 
-  let cardTitle = recoveryMode ? 'Recover your registration' : 'Welcome back!';
+  let cardTitle = recoveryMode ? 'Sign in or recover your application' : 'Welcome back!';
   let cardSubtitle = recoveryMode
-    ? 'Prove ownership of your saved email to restore access.'
-    : 'Log in to your ZayloPe account.';
+    ? 'We’ll send a code if this email matches an account or unfinished application.'
+    : 'Sign in to your ZayloPe account.';
 
   if (notFoundState) {
     cardTitle = null;
@@ -556,22 +879,47 @@ export default function Login() {
     cardTitle = activeIdentityAuthenticated ? 'Welcome back!' : 'Saved registration';
     cardSubtitle = activeIdentityAuthenticated ? 'You are signed in and ready to continue.' : 'Verify a contact to continue your registration.';
   } else if (otpChallenge) {
-    cardTitle = otpChallenge.recovery ? 'Verify your recovery' : 'Verify your login';
-    cardSubtitle = 'Enter your six-digit verification code.';
+    cardTitle = otpVerifiedSuccess ? 'Identity verified' : 'Enter verification code';
+    cardSubtitle = null;
   }
+
+  const isPasswordView = Boolean(passwordLoginEnabled && loginMethod === 'password' && !recoveryMode);
+  const otpHeader = otpChallenge ? (
+    <span className="zp-login-otp-heading-icon" aria-hidden="true">
+      <ShieldCheck size={20} strokeWidth={2} />
+    </span>
+  ) : null;
 
   return (
     <AuthLayout
-      cardSize="compact"
+      cardSize="credential"
       layoutVariant="login"
       title={cardTitle}
       subtitle={cardSubtitle}
+      cardHeader={otpHeader}
     >
+      {passwordUpdated && <StatusMessage kind="success">Password updated successfully. Please sign in again.</StatusMessage>}
       {checkingSession ? (
         <LoadingState message="Checking account status…" />
       ) : activeUser ? (
         <div className="zp-active-session-card">
           {formError && <AuthError error={formError} onDismiss={() => setFormError('')} />}
+          {membershipCheckError && (
+            <>
+              <AuthError error={membershipCheckError} />
+              <AuthButton
+                type="button"
+                variant="secondary"
+                onClick={() => {
+                  setMembershipCheckError('');
+                  setCheckingSession(true);
+                  setSessionCheckAttempt((attempt) => attempt + 1);
+                }}
+              >
+                Retry membership check
+              </AuthButton>
+            </>
+          )}
           <div className="zp-session-user-avatar" aria-hidden="true">
             {(activeUser.fullName || 'Z').charAt(0).toUpperCase()}
           </div>
@@ -586,14 +934,15 @@ export default function Login() {
               ? 'This account currently has a restriction notice.'
               : !activeIdentityAuthenticated
                 ? 'Your draft is saved. Contact ownership has not been verified.'
-                : activeUser.canAccessDashboard
-                ? 'Your ZayloPe lifetime membership is active.'
-                : 'Your ZayloPe account session is active.'}
+                : activeUser.canAccessDashboard && !membershipCheckError
+                  ? 'Your ZayloPe lifetime membership is active.'
+                  : 'Your ZayloPe account session is active.'}
           </StatusMessage>
           <div className="zp-session-actions">
             <AuthButton
               variant="primary"
-              onClick={() => routeAfterAuth(activeUser.eligibleStep)}
+              disabled={Boolean(membershipCheckError)}
+              onClick={() => routeAfterAuth()}
             >
               {activeUser.eligibleStep === 'RESTRICTED'
                 ? 'View Account Status'
@@ -686,14 +1035,35 @@ export default function Login() {
           )}
         </form>
       ) : otpChallenge ? (
-        <form onSubmit={handleVerifyOtp} className="zp-linking-confirm-box zp-form-column" noValidate>
-          {otpNotice && <p className="zp-login-otp-notice" role="status">{otpNotice}</p>}
-          {formError && <AuthError error={formError} onDismiss={() => setFormError('')} />}
+        <form onSubmit={handleVerifyOtp} className="zp-linking-confirm-box zp-otp-verify-form zp-form-column" noValidate>
+          {otpVerifiedSuccess ? (
+            <div className="zp-otp-verified-actions" aria-live="polite">
+              <StatusMessage kind="success">Your identity is verified.</StatusMessage>
+              {otpPasswordWorkflow === 'checking' && <LoadingState message="Checking password setup…"/>}
+              {otpPasswordWorkflow === 'unavailable' && (
+                <>
+                  <AuthError error={otpPasswordError}/>
+                  <AuthButton type="button"
+                    disabled={otpPasswordWorkflow === 'checking'}
+                    onClick={checkOtpPasswordSetup}>
+                    Retry password status
+                  </AuthButton>
+                </>
+              )}
+            </div>
+          ) : (
+            <>
+          <VerifiedContactGuidance
+            identifier={otpChallenge.identifier}
+            disabled={loading}
+            showMaskedIdentifier
+            showAlternative={!otpChallenge.recovery}
+            onChangeIdentifier={() => switchContactType(otpChallenge.identifier.includes('@') ? 'email' : 'mobile')}
+            onContinueAlternative={switchContactType}
+          />
+          <p className="zp-otp-help-row" role="status">{otpNotice || 'If your details match an eligible account, a verification code will arrive shortly.'}</p>
 
-          <div className="zp-login-otp-destination">
-            <span>Verification code destination</span>
-            <strong>{otpChallenge.maskedDestination}</strong>
-          </div>
+          {formError && <AuthError error={formError} onDismiss={() => setFormError('')} />}
 
           <div className="zp-login-otp-wrap">
             <OtpInput
@@ -703,7 +1073,7 @@ export default function Login() {
                 setOtpDigits(digits);
                 if (formError) setFormError('');
               }}
-              disabled={loading || isOtpExpired}
+              disabled={loading || otpVerifiedSuccess || isOtpExpired || challengeLocked || verificationRetryAt > now}
               hasError={Boolean(formError)}
               isSuccess={otpVerifiedSuccess}
             />
@@ -723,129 +1093,279 @@ export default function Login() {
               type="submit"
               variant="primary"
               loading={loading}
+              loadingLabel="Verifying…"
               disabled={
                 loading ||
+                otpVerifiedSuccess ||
                 isOtpExpired ||
+                challengeLocked || verificationRetryAt > now ||
                 otpDigits.some((d) => !/^\d$/.test(d))
               }
             >
-              {otpChallenge.recovery ? 'Verify & Continue' : 'Verify & Log in'}
+              {otpChallenge.recovery ? 'Verify & Continue' : 'Verify & Sign In'}
             </AuthButton>
-            <AuthButton
-              type="button"
-              variant="secondary"
-              disabled={loading || otpResendCooldown > 0}
-              onClick={handleRequestOtp}
-            >
-              {otpResendCooldown > 0
-                ? `Resend in ${formatCountdown(otpResendCooldown)}`
-                : 'Resend code'}
-            </AuthButton>
-            <button
-              type="button"
-              className="zp-login-text-btn"
-              disabled={loading}
-              onClick={() => {
-                resetToFreshLogin(false);
-                setTimeout(() => identifierInputRef.current?.focus(), 0);
-              }}
-            >
-              Change details
-            </button>
-            <p className="zp-login-create-account">
-              No code yet? Check spam or SMS messages and confirm your details. Only eligible registered contacts receive a code. You can also{' '}
-              <Link to="/register" className="zp-login-switch-link">
-                create an account
-              </Link>
-              .
+            {verificationRetryAt > now && <p role="status">Retry verification in {formatCountdown(Math.ceil((verificationRetryAt - now) / 1000))}</p>}
+            <p className="zp-otp-resend-row">
+              Didn&apos;t receive the code?{' '}
+              {otpResendCooldown > 0 ? (
+                <span className="zp-otp-resend-wait">Resend in {formatCountdown(otpResendCooldown)}</span>
+              ) : (
+                <button
+                  type="button"
+                  className="zp-otp-resend-link"
+                  disabled={loading}
+                  onClick={handleRequestOtp}
+                >
+                  Resend code
+                </button>
+              )}
             </p>
+            {passwordLoginEnabled && !otpChallenge.recovery && <button type="button" className="zp-login-text-btn" disabled={loading || otpVerifiedSuccess}
+              onClick={() => { resetToFreshLogin(false); switchLoginMethod('password'); }}>
+              Use password instead
+            </button>}
           </div>
+            </>
+          )}
         </form>
       ) : (
         <div className="zp-form-column">
+          {recoveryMode && (
+            <button
+              type="button"
+              className="zp-login-back-btn"
+              disabled={loading || googleLoading}
+              onClick={() => {
+                if (recoveryMode) {
+                  resetToFreshLogin(false);
+                  setRecoveryMode(false);
+                  setLoginMethod('otp');
+                }
+              }}
+            >
+              <ArrowLeft size={16} aria-hidden="true" />
+              <span>Back to login</span>
+            </button>
+          )}
 
-          <GoogleAuthButton
-            onSuccess={handleGoogleSuccess}
-            onError={(msg) =>
-              setFormError(msg || 'Google sign-in could not be completed. Please try again.')
-            }
-            loading={googleLoading}
-            text="Continue with Google"
-            disabled={loading}
-          />
-
-          <AuthDivider text="Or continue with" />
-
-          <form onSubmit={handleRequestOtp} noValidate>
+          {passwordLoginEnabled && !recoveryMode && (
+            <div className="zp-login-method-switcher" role="group" aria-label="Login method">
+              <button
+                type="button"
+                className={`zp-login-method-tab${isPasswordView ? ' is-active' : ''}`}
+                aria-pressed={isPasswordView}
+                disabled={loading || googleLoading || Boolean(passwordSuccess)}
+                onClick={() => switchLoginMethod('password')}
+              >
+                <LockKeyhole size={16} aria-hidden="true" />
+                Password
+              </button>
+              <button
+                type="button"
+                className={`zp-login-method-tab${!isPasswordView ? ' is-active' : ''}`}
+                aria-pressed={!isPasswordView}
+                disabled={loading || googleLoading || Boolean(passwordSuccess)}
+                onClick={() => switchLoginMethod('otp')}
+              >
+                <Smartphone size={16} aria-hidden="true" />
+                OTP
+              </button>
+            </div>
+          )}
+          <form className="zp-login-form" onSubmit={isPasswordView ? handlePasswordLogin : handleRequestOtp} noValidate>
             <AuthInput
               id="login-identifier"
               name="identifier"
               maxLength={254}
-              label={recoveryMode ? 'Saved email address' : 'Mobile number or email address'}
+              label={recoveryMode ? 'Saved email address' : identifierType === 'email' ? 'Email address' : identifierType === 'mobile' ? 'Mobile number' : 'Mobile number or email'}
               type="text"
-              leadingIcon={dynamicLeadingIcon}
-              inputMode={recoveryMode || !/^[+\d -]+$/.test(trimmedIdentifier) ? 'email' : 'tel'}
+              inputMode={recoveryMode || identifierType === 'email' ? 'email' : identifierType === 'mobile' ? 'tel' : undefined}
               inputRef={identifierInputRef}
+              leadingIcon={<UserRound size={18} aria-hidden="true" />}
               value={identifier}
               onChange={(e) => {
                 requestSeqRef.current += 1;
                 setIdentifier(e.target.value);
-                setRejectedIdentifier(null);
-    setRequestFieldError(false);
+                setIdentifierTypeHint(null);
+                setRequestFieldError(false);
                 if (formError) setFormError('');
                 if (submitAttempted) setSubmitAttempted(false);
               }}
-              onBlur={() => setIdentifierTouched(true)}
-              placeholder="e.g. 9876543210 or name@example.com"
+              onBlur={() => { if (identifier.length > 0) setIdentifierTouched(true); }}
+              placeholder={recoveryMode
+                ? (isNarrowViewport ? 'Email address' : 'Enter your email address')
+                : identifierType === 'email'
+                  ? 'Enter your email address'
+                  : identifierType === 'mobile'
+                    ? (isNarrowViewport ? 'Mobile number' : 'Enter your mobile number')
+                    : (isNarrowViewport ? 'Mobile or email' : 'Enter mobile number or email')}
+              helperText={recoveryMode
+                ? 'Use the email address linked to your application.'
+                : identifierType ? undefined : 'Use a verified mobile number or email.'}
               autoComplete="username"
-              required
               disabled={loading || googleLoading}
               error={identifierFieldError}
               suggestion={identifierSuggestion}
               onApplySuggestion={(suggestion) => {
                 if (loading || googleLoading) return;
                 setIdentifier(suggestion);
-                setRejectedIdentifier(null);
-    setRequestFieldError(false);
+                setIdentifierTypeHint(null);
+                setRequestFieldError(false);
                 setIdentifierTouched(true);
                 setFormError('');
               }}
-              helperText={loading ? 'Checking your account…' : undefined}
             />
+            {!recoveryMode && identifierType && (
+              <VerifiedContactGuidance
+                identifier={identifier}
+                disabled={loading || googleLoading}
+                onContinueAlternative={switchContactType}
+              />
+            )}
 
+            {isPasswordView && (
+              <AuthInput
+                id="login-password"
+                name="password"
+                label="Password"
+                labelAction={passwordRecoveryEnabled ? (
+                  <Link to="/forgot-password" className="zp-login-forgot-link">
+                    Forgot password?
+                  </Link>
+                ) : null}
+                type={passwordShown ? 'text' : 'password'}
+                leadingIcon={<KeyRound size={18} aria-hidden="true" />}
+                autoComplete="current-password"
+                placeholder={isNarrowViewport ? 'Your password' : 'Enter your password'}
+                autoCapitalize="none"
+                spellCheck={false}
+                inputRef={passwordInputRef}
+                value={password}
+                onChange={(event) => {
+                  setPassword(event.target.value);
+                  if (formError) setFormError('');
+                }}
+                disabled={loading || googleLoading || Boolean(passwordSuccess)}
+                error={submitAttempted && !password ? 'Enter your password.' : ''}
+                suffix={
+                  <button
+                    type="button"
+                    className="zp-login-password-toggle"
+                    aria-label={passwordShown ? 'Hide password' : 'Show password'}
+                    aria-pressed={passwordShown}
+                    disabled={loading || googleLoading}
+                    onClick={() => setPasswordShown((current) => !current)}
+                  >
+                    {passwordShown
+                      ? <EyeOff size={19} aria-hidden="true" />
+                      : <Eye size={19} aria-hidden="true" />}
+                  </button>
+                }
+              />
+            )}
 
+            {formError && !requestFieldError && (
+              <div className="zp-login-failure-box">
+                <AuthError error={formError} onDismiss={() => setFormError('')} />
+              </div>
+            )}
 
-            {formError && !requestFieldError && <p className="zp-login-request-error" role="alert">{formError}</p>}
             <div className="zp-login-actions">
               <AuthButton
                 type="submit"
                 variant="primary"
                 loading={loading}
-                disabled={loading || googleLoading || requestCooldown > 0 || rejectedIdentifier === (normalizeLoginIdentifier(identifier) || identifier.trim())}
+                disabled={
+                  loading ||
+                  googleLoading ||
+                  Boolean(passwordSuccess) ||
+                  (isPasswordView ? passwordRetryAt > now : requestCooldown > 0)
+                }
+                icon={isPasswordView ? <LogIn size={17} /> : <MessageCircle size={17} />}
+                loadingLabel={isPasswordView ? 'Logging in…' : 'Sending code…'}
               >
-                {requestCooldown > 0 ? `Try again in ${formatCountdown(requestCooldown)}`
-                  : recoveryMode ? 'Get recovery code' : 'Get verification code'}
+                {isPasswordView
+                  ? 'Log in'
+                  : recoveryMode
+                    ? 'Get recovery code'
+                    : requestCooldown > 0
+                      ? `Try again in ${formatCountdown(requestCooldown)}`
+                      : 'Send OTP'}
               </AuthButton>
-              {requestCooldown > 0 && <p className="zp-login-request-note" role="status">
-                You can request another code when the timer ends.
-              </p>}
+              {isPasswordView && passwordRetryAt > now && (
+                <p className="zp-login-request-note" role="status" aria-live="off">
+                  Try again in {formatCountdown(Math.ceil((passwordRetryAt - now) / 1000))}.
+                </p>
+              )}
+              {!isPasswordView && requestCooldown > 0 && (
+                <p className="zp-login-request-note" role="status">
+                  You can request another code when the timer ends.
+                </p>
+              )}
             </div>
           </form>
 
+          {registrationRecovery && location.state?.registrationDetails && (
+            <p className="zp-login-switch-prompt">
+              Need to change your details?{' '}
+              <Link
+                to="/register"
+                state={{ registrationDetails: location.state.registrationDetails }}
+                className="zp-login-switch-link"
+              >
+                Return to registration
+              </Link>
+            </p>
+          )}
 
-          <p className="zp-login-switch-prompt">
-            New to ZayloPe?{' '}
-            <Link to="/register" className="zp-login-switch-link">
-              Create an account
-            </Link>
-          </p>
-          <button type="button" className="zp-login-text-btn" disabled={loading || googleLoading}
-            onClick={() => { resetToFreshLogin(false); setRecoveryMode(current => !current); }}>
-            {recoveryMode ? 'Back to login' : 'Resume unfinished registration'}
-          </button>
+          {!recoveryMode && (
+            <>
+              <AuthDivider text="or" />
+              <GoogleAuthButton
+                onSuccess={handleGoogleSuccess}
+                onError={(msg) =>
+                  setFormError(msg || 'Google sign-in could not be completed. Please try again.')
+                }
+                loading={googleLoading}
+                text="Continue with Google"
+                disabled={loading}
+              />
 
+              <div className="zp-login-footer-links">
+                <p className="zp-login-switch-prompt">
+                  New?{' '}
+                  <Link
+                    to="/register"
+                    state={location.state?.registrationDetails
+                      ? { registrationDetails: location.state.registrationDetails }
+                      : undefined}
+                    className="zp-login-switch-link"
+                  >
+                    Create an account
+                  </Link>
+                </p>
+                <p className="zp-login-switch-prompt zp-login-resume-prompt">
+                  Already started registration?{' '}
+                  <button
+                    type="button"
+                    className="zp-login-subtle-link"
+                    disabled={loading || googleLoading}
+                    onClick={() => {
+                      resetToFreshLogin(false);
+                      setPassword('');
+                      setLoginMethod('otp');
+                      setRecoveryMode(true);
+                    }}
+                  >
+                    Resume
+                  </button>
+                </p>
+              </div>
+            </>
+          )}
         </div>
       )}
+      {passwordSuccess && <PasswordSuccessDialog title="Login successful!" description="Welcome back to ZayloPe." onContinue={continuePasswordLogin}/>}
     </AuthLayout>
   );
 }

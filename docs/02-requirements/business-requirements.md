@@ -1,13 +1,19 @@
-# Business Requirements
+# Business requirements
 
-| ID | Business Requirement | Priority | Status |
-| --- | --- | --- | --- |
-| **BR-01** | Provide a public web presence explaining ZayloPe, how it works, and membership benefits. | High | Implemented and verified |
-| **BR-02** | Register applicants with full name, normalized Indian mobile number, and validated email address. | High | Implemented and verified |
-| **BR-03** | Verify applicant mobile and email contacts via short-lived OTPs before membership activation. | High | Implemented and verified |
-| **BR-04** | Support authenticated login via OTP and Google OAuth2 with HTTP-only session cookies. | High | Implemented (MySQL integration test has known failures) |
-| **BR-05** | Collect ₹599 INR membership fee via Razorpay and verify payment server-side. | High | Implemented (unit-tested; MySQL integration test has known failures) |
-| **BR-06** | Issue a permanent unique Affiliate ID (`ZP-YYMMDD-XXX`) upon verified payment capture. | High | Implemented (unit-tested; MySQL integration test has known failures) |
-| **BR-07** | Allow authenticated members to view and download their verified payment receipt as PDF. | Medium | Implemented (lint/build/PDF-structure verified; browser E2E unverified) |
-| **BR-08** | Support optional/future document upload, encrypted bank details, and admin review. | Low | Partially implemented (backend present; not in primary 3-step flow) |
-| **BR-09** | Provide affiliate dashboard, referral tracking, commissions, and wallet withdrawals. | Future | Planned |
+This document records product direction without treating source behavior as approved policy. The product owner must approve business rules in [pending decisions](pending-business-decisions.md) before customer-facing promises or production enablement.
+
+## Current product areas
+
+- Applicant account creation and contact verification.
+- OTP-based authentication and optional Google/password authentication.
+- Applicant profile, membership, and payment experiences.
+- Affiliate workspace and daily-promotion presentation.
+- Administrative, document, and bank-detail capabilities.
+
+These are capabilities represented in source. Provider connectivity, production configuration, operational controls, and user acceptance were not validated in this documentation task.
+
+## Approval required
+
+Confirm intended customer segments and product promise; membership fee, benefits, period, taxes and refund policy; verification and approval criteria; referral attribution, commission, reversal and payout rules; which personal documents/bank details are necessary and how long they are retained; and the status of each external provider. Until approved, mark those statements **Pending Management Confirmation**.
+
+See [business rules](business-rules.md), [feature status](../12-project-status/implementation-status.md), and [traceability](../03-architecture/feature-traceability.md).

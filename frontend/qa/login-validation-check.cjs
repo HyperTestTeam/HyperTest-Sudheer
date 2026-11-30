@@ -61,20 +61,7 @@ const fs = require('node:fs');
     await page.locator('#login-identifier').blur();
   };
   try {
-    // Reconstruct only the original valid prop for an honest, labelled baseline comparison.
-    await page.route('**/src/Pages/Login/Login.jsx*', async route => {
-      const response = await route.fetch();
-      const body = await response.text();
-      assert(body.includes('error: identifierFieldError,'));
-      await route.fulfill({ response, body: body.replace('error: identifierFieldError,',
-        'valid: Boolean(trimmedIdentifier) && !liveIdentifierError && !formError, error: identifierFieldError,') });
-    });
-    await goLogin();
-    await enter('sai@gmi.com');
-    await page.waitForTimeout(500);
-    assert.equal(await page.locator('.zp-dot-valid.is-visible').count(), 1);
-    await page.screenshot({ path: artifactPath('login-validation-before.png'), fullPage: true });
-    await page.unroute('**/src/Pages/Login/Login.jsx*');
+    // Validate the shipped login UI; historical source rewrites are not part of this check.
     await goLogin();
     await enter('sai@gmi.com');
     assert.match(await page.locator('.zp-email-suggestion').innerText(), /sai@gmail.com/);
@@ -99,7 +86,6 @@ const fs = require('node:fs');
     for (const identifier of ['unknown@custom-domain.dev', '+91 98765 43210', 'Other.Member@CUSTOM-DOMAIN.DEV']) {
       await enter(identifier);
       await page.getByRole('button', { name: 'Get verification code' }).click();
-      await page.getByText('Checking login eligibility…').waitFor();
       await page.getByRole('heading', { name: 'Verify your login' }).waitFor();
       assert.match(await page.locator('.zp-login-otp-destination').innerText(), /••/);
       assert.match(await page.locator('.zp-otp-timer-note').innerText(), /\d\d:\d\d/);
@@ -128,31 +114,37 @@ const fs = require('node:fs');
     checks.push('Full-code paste, numeric keyboard, incorrect and expired OTP errors');
     verifyMode = 'success';
     await page.getByRole('button', { name: 'Verify & Log in' }).click();
-    await page.getByRole('heading', { name: 'Welcome back, Test Member!' }).waitFor();
-    assert.match(await page.getByTestId('member-welcome-page').innerText(), /QA-AFFILIATE-71/);
+    await page.locator('.af-welcome').getByText('Test Member', {exact:true}).waitFor();
+    await page.getByRole('button', {name:'Skip for now',exact:true}).click();
+    await page.goto(`${base}/affiliate/account`);
+    assert.match(await page.locator('.af-account-card').innerText(), /QA-AFFILIATE-71/);
     await page.screenshot({ path: artifactPath('login-welcome-test-provider.png'), fullPage: true });
-    checks.push('Successful mocked authentication renders personalized welcome and existing Affiliate ID');
+    checks.push('Successful mocked authentication opens the protected dashboard and existing Affiliate ID');
     logoutFails = true;
-    await page.getByRole('button', { name: 'Log out', exact: true }).click();
-    await page.getByText('Unable to sign out. Please check your connection and try again.').waitFor();
+    await page.locator('.af-header-action').last().getByRole('button').click();
+    await page.getByRole('button', { name: 'Logout', exact: true }).click();
+    await page.getByText('Sign out failed. Please retry when connected.').waitFor();
     assert.equal(authenticated, true);
     logoutFails = false;
-    await page.getByRole('button', { name: 'Log out', exact: true }).click();
+    await page.getByRole('button', { name: 'Logout', exact: true }).click();
     await page.locator('#login-identifier').waitFor();
     await page.goto(`${base}/welcome`);
     await page.locator('#login-identifier').waitFor();
     checks.push('Failed logout offers retry; confirmed logout and protected welcome redirect');
     authenticated = true;
     await page.goto(`${base}/login`);
-    await page.getByRole('button', { name: 'Sign out / Use another account' }).waitFor();
+    await page.waitForURL('**/affiliate');
+    await page.locator('.af-main').waitFor();
+    assert.equal(await page.getByRole('heading', { name: 'Welcome back!' }).count(), 0);
+    await page.locator('.af-header-action').last().getByRole('button').click();
     logoutFails = true;
-    await page.getByRole('button', { name: 'Sign out / Use another account' }).click();
-    await page.getByText('Unable to sign out. Please check your connection and try again.').waitFor();
+    await page.getByRole('button', { name: 'Logout', exact: true }).click();
+    await page.getByText('Sign out failed. Please retry when connected.').waitFor();
     assert.equal(await page.locator('#login-identifier').count(), 0);
     logoutFails = false;
-    await page.getByRole('button', { name: 'Sign out / Use another account' }).click();
+    await page.getByRole('button', { name: 'Logout', exact: true }).click();
     await page.locator('#login-identifier').waitFor();
-    checks.push('Login session card also preserves authenticated state after failed logout');
+    checks.push('Direct /login for an active member replaces the route with /affiliate; dashboard logout failure remains retryable');
     for (const width of [375, 768]) {
       await page.setViewportSize({ width, height: 950 });
       await enter('sai@gmi.com');
@@ -164,7 +156,7 @@ const fs = require('node:fs');
   } finally {
     fs.writeFileSync(artifactPath('login-validation-results.json'), JSON.stringify({
       mode: 'Browser UI with intercepted API fixtures; no live database or provider',
-      beforeScreenshot: 'Reconstructed original valid prop on current UI; not a historical full-page capture',
+      beforeScreenshot: 'No historical source rewrite; current shipped UI only',
       checks, pageErrors: errors,
     }, null, 2));
     await browser.close();

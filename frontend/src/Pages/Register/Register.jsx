@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { User, Smartphone, Mail } from 'lucide-react';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { User, Mail } from 'lucide-react';
 import API from '../../Services/api';
 
 // Design Tokens & Shared Unified Layout
@@ -12,11 +12,10 @@ import RegistrationLayout from './components/RegistrationLayout';
 import {
   FormError,
   FormInput,
-  PhoneInput,
+  IndianMobileInput,
   LoadingButton,
   SecondaryButton,
   StatusMessage,
-  MembershipSummary,
 } from './components/FormControls';
 import OtpInput from './components/OtpInput';
 import VerificationMethodSelector from './components/VerificationMethodSelector';
@@ -71,8 +70,44 @@ function extractBackendFieldErrors(data) {
   return mapped;
 }
 
-const STEP_LABELS = ['Account', 'Verify', 'Payment', 'Status'];
-const COMPACT_STEP_LABELS = ['Account', 'Verify', 'Pay', 'Status'];
+function retryAfterMilliseconds(failure) {
+  const bodySeconds = Number(failure.response?.data?.retryAfterSeconds);
+  if (Number.isFinite(bodySeconds) && bodySeconds > 0) return bodySeconds * 1000;
+
+  const header = failure.response?.headers?.['retry-after'];
+  if (!header) return 0;
+  const seconds = Number(header);
+  if (Number.isFinite(seconds) && seconds > 0) return seconds * 1000;
+
+  const retryAt = Date.parse(header);
+  return Number.isFinite(retryAt) ? Math.max(0, retryAt - Date.now()) : 0;
+}
+
+function formatCountdown(totalSeconds) {
+  const safeSeconds = Math.max(0, Number(totalSeconds) || 0);
+  const minutes = Math.floor(safeSeconds / 60);
+  const seconds = safeSeconds % 60;
+  return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+}
+
+function deliveryFailureMessage(channel, status) {
+  const method = channel === 'mobile' ? 'SMS' : 'email';
+  if (status === 'DELIVERY_NOT_CONFIGURED') {
+    return `${method} delivery is not configured in this environment. Choose another verification method or contact support.`;
+  }
+  if (status === 'DELIVERY_REJECTED') {
+    return channel === 'email'
+      ? 'Email delivery is unavailable because of a provider configuration issue. Your email address may still be valid; choose another verification method or contact support.'
+      : `The ${method} provider rejected this request. Check the contact details or choose another verification method.`;
+  }
+  if (status === 'DELIVERY_TEMPORARY') {
+    return `The ${method} provider is temporarily unavailable. The code was not delivered; try again shortly.`;
+  }
+  return `The ${method} delivery could not be completed. Check the contact details and retry when the resend timer allows.`;
+}
+
+const STEP_LABELS = ['Account', 'Verify', 'Password', 'Payment', 'Status'];
+const COMPACT_STEP_LABELS = ['Account', 'Verify', 'Password', 'Pay', 'Status'];
 
 export default function Register() {
   const [emailPolicy, setEmailPolicy] = useState(null);
@@ -92,6 +127,7 @@ export default function Register() {
   }, [emailPolicyAttempt]);
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
+  const location = useLocation();
 
   // ==========================================
   // NAVIGATION & STEP GATING (4 STEPS)
@@ -116,15 +152,15 @@ export default function Register() {
   // ==========================================
   // STEP 1: MANUAL FORM & GOOGLE ONBOARDING
   // ==========================================
+  const registrationDetails = location.state?.registrationDetails;
   const [formData, setFormData] = useState({
-    full_name: '',
-    mobile_number: '',
-    email: '',
+    full_name: registrationDetails?.full_name || '',
+    mobile_number: registrationDetails?.mobile_number || '',
+    email: registrationDetails?.email || '',
   });
   const [touched, setTouched] = useState({});
   const [submitAttempted, setSubmitAttempted] = useState(false);
   const [serverErrors, setServerErrors] = useState({});
-  const [inputRestrictionErrors, setInputRestrictionErrors] = useState({});
   const [googleLoading, setGoogleLoading] = useState(false);
   const [googleNotice, setGoogleNotice] = useState('');
 
@@ -149,7 +185,7 @@ export default function Register() {
   // STEP 2: CONDITIONAL OTP VERIFICATION STATE
   // ==========================================
   const [verificationState, setVerificationState] = useState(null);
-  const [selectedChannel, setSelectedChannel] = useState('mobile'); // 'mobile' | 'email'
+  const [selectedChannel, setSelectedChannel] = useState(null); // null | 'mobile' | 'email'
   const [mobileVerified, setMobileVerified] = useState(false);
   const [emailVerified, setEmailVerified] = useState(false);
   const [emailVerificationMethod, setEmailVerificationMethod] = useState('NONE');
@@ -164,6 +200,7 @@ export default function Register() {
   const [activeChallenge, setActiveChallenge] = useState(null);
   const [retryAt, setRetryAt] = useState(0);
   const [now, setNow] = useState(() => Date.now());
+  const [serverClockOffset, setServerClockOffset] = useState(0);
   const [online, setOnline] = useState(() => navigator.onLine);
 
   // Inline contact editor inside Step 2
@@ -180,17 +217,29 @@ export default function Register() {
   const [loading, setLoading] = useState(false);
   const [paymentBusy, setPaymentBusy] = useState(false);
   const [generalError, setGeneralError] = useState('');
+  const [registrationConflict, setRegistrationConflict] = useState(false);
+  const [registrationRetryAt, setRegistrationRetryAt] = useState(0);
   const [restoreNotice, setRestoreNotice] = useState(null);
   const submitLock = useRef(false);
+  const otpActionLock = useRef(false);
+  const verificationRefreshInFlight = useRef(false);
   const restoreInFlight = useRef(false);
   const didInitialRestore = useRef(false);
 
   const contactVerified = mobileVerified || emailVerified;
 
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
+  const updateServerClock = useCallback((data) => {
+    const serverTime = Date.parse(data?.serverTime);
+    if (!Number.isFinite(serverTime)) return;
+    const offset = serverTime - Date.now();
+    setServerClockOffset(offset);
+    setNow(serverTime);
   }, []);
+
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now() + serverClockOffset), 1000);
+    return () => clearInterval(timer);
+  }, [serverClockOffset]);
 
   useEffect(() => {
     const handleOffline = () => setOnline(false);
@@ -202,6 +251,43 @@ export default function Register() {
       window.removeEventListener('online', handleOnline);
     };
   }, []);
+
+  useEffect(() => {
+    if (!applicantId) return undefined;
+    let active = true;
+    const refreshStatus = async () => {
+      if (verificationRefreshInFlight.current || otpActionLock.current || restoreInFlight.current || !navigator.onLine) return;
+      verificationRefreshInFlight.current = true;
+      try {
+        const response = await API.get('/applicants/me/verification/status');
+        if (active) {
+          updateServerClock(response.data);
+          setVerificationState(response.data);
+          setMobileVerified(response.data.mobile?.verified === true);
+          setEmailVerified(response.data.email?.verified === true);
+        }
+      } catch (failure) {
+        if (active && failure.response?.status === 401) {
+          setApplicantId(null);
+          setRestoreNotice(restorationNotice(failure, navigator.onLine));
+        }
+      } finally {
+        verificationRefreshInFlight.current = false;
+      }
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') refreshStatus();
+    };
+    window.addEventListener('focus', refreshStatus);
+    window.addEventListener('online', refreshStatus);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      active = false;
+      window.removeEventListener('focus', refreshStatus);
+      window.removeEventListener('online', refreshStatus);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, [applicantId, updateServerClock]);
 
   const maxAllowedStep = paymentCompleted
     ? 4
@@ -220,32 +306,46 @@ export default function Register() {
     currentStep = 3;
   }
 
-  const pendingDeliveryChannel = activeChallenge?.channel;
-  const pendingDeliveryExpiresAt = activeChallenge?.expiresAt;
+  const pendingDeliveryChannel = activeChallenge?.channel
+    || (verificationState?.mobile?.challengeStatus === 'PENDING_DELIVERY' ? 'mobile' : null)
+    || (verificationState?.email?.challengeStatus === 'PENDING_DELIVERY' ? 'email' : null);
+  const pendingDeliveryExpiresAt = activeChallenge?.expiresAt
+    || verificationState?.[pendingDeliveryChannel]?.expiresAt;
   useEffect(() => {
     if (!pendingDeliveryChannel || currentStep !== 2) return undefined;
     let active = true;
     let checking = false;
-    let checks = 0;
     const timer = setInterval(async () => {
       if (checking) return;
-      if (++checks >= 6) clearInterval(timer);
       checking = true;
       try {
         const { data } = await API.get('/applicants/me/verification/status');
-        if (active && data?.[pendingDeliveryChannel]?.challengeStatus === 'DELIVERY_FAILED') {
+        const status = data?.[pendingDeliveryChannel]?.challengeStatus;
+        if (active) {
+          updateServerClock(data);
           setVerificationState(data);
+        }
+        if (active && status?.startsWith('DELIVERY_')) {
           setActiveChallenge(null);
           setOtpDigits(Array(6).fill(''));
           setOtpMessage('');
-          setOtpError('Code delivery failed. Check your contact details and retry after the resend timer.');
+          setOtpError(deliveryFailureMessage(pendingDeliveryChannel, status));
+        } else if (active && status === 'ACTIVE') {
+          setActiveChallenge(null);
+          setOtpMessage(data?.[pendingDeliveryChannel]?.deliveryMode === 'MOCK'
+            ? 'Development test code generated. No real SMS or email was sent.'
+            : `The ${pendingDeliveryChannel === 'mobile' ? 'SMS' : 'email'} provider accepted the request. Check your contact for the code.`);
+        } else if (active && status === 'EXPIRED') {
+          setActiveChallenge(null);
+          setOtpMessage('');
+          setOtpError('The code expired before delivery was confirmed. Request a new code.');
         }
       } catch {
         // Keep the submitted challenge and existing retry controls through temporary network failures.
       } finally { checking = false; }
     }, 3000);
     return () => { active = false; clearInterval(timer); };
-  }, [pendingDeliveryChannel, pendingDeliveryExpiresAt, currentStep]);
+  }, [pendingDeliveryChannel, pendingDeliveryExpiresAt, currentStep, updateServerClock]);
 
   const goToStep = useCallback(
     (targetStep, replace = false, overrideMaxStep = null) => {
@@ -291,6 +391,7 @@ export default function Register() {
     async (sessionOrAuthData, preferredStep = null) => {
       const verRes = await API.get('/applicants/me/verification/status');
       const verData = verRes.data;
+      updateServerClock(verData);
       setVerificationState(verData);
 
       const isMobVerified =
@@ -306,10 +407,10 @@ export default function Register() {
 
       if (verData.email?.challengeStatus === 'ACTIVE' && verData.mobile?.challengeStatus !== 'ACTIVE') {
         setSelectedChannel('email');
-      } else if (!verData.mobile?.enabled && verData.email?.enabled) {
-        setSelectedChannel('email');
-      } else {
+      } else if (verData.mobile?.challengeStatus === 'ACTIVE') {
         setSelectedChannel('mobile');
+      } else {
+        setSelectedChannel(null);
       }
 
       try {
@@ -374,7 +475,7 @@ export default function Register() {
         }
       }
     },
-    [goToStep]
+    [goToStep, updateServerClock]
   );
 
   // ==========================================
@@ -460,6 +561,27 @@ export default function Register() {
         return;
       }
 
+      if (sessionData.identityAuthenticated === true) {
+        const passwordRes = await API.get('/applicants/me/password/status');
+        const passwordStatus = passwordRes.data;
+        if (typeof passwordStatus?.configured !== 'boolean'
+          || typeof passwordStatus?.eligibleStep !== 'string') {
+          throw new Error('Password setup status was not confirmed.');
+        }
+        if (!passwordStatus.configured) {
+          setRestoreNotice(null);
+          navigate('/create-password', {
+            replace: true,
+            state: {
+              automaticPasswordSetup: true,
+              registrationFlow: !['DASHBOARD', 'WELCOME', 'MEMBERSHIP_OVERVIEW']
+                .includes(passwordStatus.eligibleStep),
+            },
+          });
+          return;
+        }
+      }
+
       const urlStep = Number.parseInt(new URLSearchParams(window.location.search).get('step') || '', 10);
       if (
         (sessionData.canAccessDashboard || sessionData.eligibleStep === 'DASHBOARD') &&
@@ -499,6 +621,29 @@ export default function Register() {
         setEmailVerified(false);
         setRegistrationSubmitted(false);
         setPaymentCompleted(false);
+      } else if (failure.response?.data?.code === 'PASSWORD_SETUP_REQUIRED') {
+        try {
+          const { data: passwordStatus } = await API.get('/applicants/me/password/status');
+          if (typeof passwordStatus?.configured !== 'boolean'
+            || typeof passwordStatus?.eligibleStep !== 'string') {
+            throw new Error('Password setup status was not confirmed.');
+          }
+          setRestoreNotice(null);
+          navigate(passwordStatus.configured
+            ? resolvePostAuthRoute(passwordStatus.eligibleStep)
+            : '/create-password', {
+            replace: true,
+            state: {
+              automaticPasswordSetup: !passwordStatus.configured,
+              registrationFlow: !['DASHBOARD', 'WELCOME', 'MEMBERSHIP_OVERVIEW']
+                .includes(passwordStatus.eligibleStep),
+            },
+          });
+          return;
+        } catch (statusFailure) {
+          const notice = restorationNotice(statusFailure, navigator.onLine);
+          if (notice) setRestoreNotice(notice);
+        }
       } else {
         const notice = restorationNotice(failure, navigator.onLine);
         if (notice) setRestoreNotice(notice);
@@ -577,7 +722,6 @@ export default function Register() {
 
   const getFieldError = (field) => {
     if (serverErrors[field]) return serverErrors[field];
-    if (inputRestrictionErrors[field]) return inputRestrictionErrors[field];
     if (submitAttempted || touched[field]) {
       // Availability is shown by the retry banner, not as an invalid email format.
       if (field === 'email' && !emailPolicy) return validateEmail(formData.email);
@@ -588,7 +732,7 @@ export default function Register() {
 
   const isFieldFormatValid = (field) => {
     const val = (formData[field] || '').trim();
-    if (!val || serverErrors[field] || inputRestrictionErrors[field]) return false;
+    if (!val || serverErrors[field]) return false;
     return !liveFieldErrors[field] && (field !== 'email' || (Boolean(emailPolicy) && !loading));
   };
 
@@ -600,7 +744,7 @@ export default function Register() {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
     setServerErrors((prev) => ({ ...prev, [name]: undefined }));
-    setInputRestrictionErrors((prev) => ({ ...prev, [name]: undefined }));
+    setRegistrationConflict(false);
     if (generalError) setGeneralError('');
   };
 
@@ -712,16 +856,13 @@ export default function Register() {
 
   const handleGoogleProfileSubmit = async (e) => {
     e.preventDefault();
-    if (loading || submitLock.current || !online || !emailPolicy) return;
+    if (loading || submitLock.current || !online || !emailPolicy || registrationRetryAt > Date.now()) return;
 
     setSubmitAttempted(true);
     const errors = personalFieldErrors({
       ...formData,
       email: googleOnboarding?.email || formData.email,
     }, emailPolicy);
-    if (inputRestrictionErrors.mobile_number) {
-      errors.mobile_number = inputRestrictionErrors.mobile_number;
-    }
 
     if (Object.keys(errors).length > 0) {
       setGeneralError('Please check the highlighted fields before continuing.');
@@ -733,6 +874,7 @@ export default function Register() {
     setLoading(true);
     setGeneralError('');
     setServerErrors({});
+    setRegistrationConflict(false);
     submitLock.current = true;
 
     try {
@@ -763,16 +905,15 @@ export default function Register() {
         data?.code === 'MOBILE_NUMBER_ALREADY_IN_USE' ||
         data?.code === 'MOBILE_ALREADY_VERIFIED'
       ) {
-        setServerErrors({
-          mobile_number: 'This mobile number is already registered. Log in to continue.',
-        });
-        googleMobileInputRef.current?.focus();
+        setGeneralError(
+          'We could not continue with these account details. Sign in or use unfinished-registration recovery.'
+        );
       } else if (data?.code === 'INVALID_MOBILE_NUMBER') {
         setServerErrors({ mobile_number: 'Enter a valid 10-digit mobile number.' });
         googleMobileInputRef.current?.focus();
       } else if (data?.code === 'EMAIL_ALREADY_REGISTERED' || data?.code === 'GOOGLE_IDENTITY_CONFLICT') {
         setGeneralError(
-          'An account with this email or Google profile already exists. Please log in instead.'
+          'We could not continue with these account details. Sign in or use unfinished-registration recovery.'
         );
       } else if (!err.response) {
         setGeneralError('You appear to be offline. Reconnect to continue — your entries stay on this page.');
@@ -803,8 +944,8 @@ export default function Register() {
           : `A 6-digit verification code was sent to ${data.maskedDestination}.`
       );
     } catch (err) {
-      const retry = Number(err.response?.data?.retryAfterSeconds || 0);
-      if (retry > 0) setLinkRetryAt(Date.now() + retry * 1000);
+      const retry = retryAfterMilliseconds(err);
+      if (retry > 0) setLinkRetryAt(Date.now() + retry);
       if (err.response?.status === 401) {
         setGoogleLinking(null);
         setGeneralError('Your sign-in timed out for security. Please continue with Google again.');
@@ -854,9 +995,6 @@ export default function Register() {
 
     setSubmitAttempted(true);
     const errors = personalFieldErrors(formData, emailPolicy);
-    if (inputRestrictionErrors.mobile_number) {
-      errors.mobile_number = inputRestrictionErrors.mobile_number;
-    }
     if (Object.keys(errors).length > 0) {
       setGeneralError('Please resolve the highlighted errors before continuing.');
       if (errors.full_name) fullNameInputRef.current?.focus();
@@ -871,21 +1009,51 @@ export default function Register() {
     submitLock.current = true;
 
     try {
-      const response = await API.post('/applicants/register', {
+      const email = normalizeEmail(formData.email) || formData.email.trim();
+      const mobileNumber = extractNationalIndianMobile(formData.mobile_number) || formData.mobile_number.trim();
+      const registrationResponse = await API.post('/applicants/register', {
         fullName: normalizeFullName(formData.full_name) || formData.full_name.trim(),
-        mobileNumber:
-          extractNationalIndianMobile(formData.mobile_number) || formData.mobile_number.trim(),
-        email: normalizeEmail(formData.email) || formData.email.trim(),
+        mobileNumber,
+        email,
       });
-
-      const ref = response.data.applicantReference || 'APP-CREATED';
-      setApplicantId(ref);
-      setApplicantReference(ref);
-      setNeedsIndependentVerificationNotice(false);
-      await hydrateVerificationAndProgress(
-        { emailVerificationMethod: 'NONE', mobileVerified: false, emailVerified: false },
-        2
-      );
+      if (registrationResponse.status !== 202) {
+        setGeneralError('We could not confirm registration eligibility. Please retry or sign in.');
+        return;
+      }
+      const sessionResponse = await API.get('/auth/session');
+      const session = sessionResponse.data;
+      const normalizedEmail = normalizeEmail(email);
+      const emailSeparator = normalizedEmail?.indexOf('@') ?? -1;
+      const expectedMaskedEmail = emailSeparator > 0
+        ? `${normalizedEmail[0]}••••${normalizedEmail.slice(emailSeparator)}`
+        : '';
+      const submittedMobileDigits = extractNationalIndianMobile(mobileNumber)?.replace(/\D/g, '') || '';
+      const sessionMobileDigits = String(session?.maskedMobileNumber || '').replace(/\D/g, '');
+      const sessionMatchesSubmission =
+        session?.authenticated === true &&
+        session?.sessionState === 'ACTIVE' &&
+        session?.sessionScope === 'ONBOARDING' &&
+        session?.eligibleStep === 'VERIFY' &&
+        session?.mobileVerified !== true &&
+        session?.emailVerified !== true &&
+        submittedMobileDigits.length >= 10 &&
+        sessionMobileDigits.endsWith(submittedMobileDigits.slice(-4)) &&
+        session?.maskedEmailAddress === expectedMaskedEmail;
+      if (!sessionMatchesSubmission) {
+        setRegistrationConflict(true);
+        return;
+      }
+      setVerificationState(null);
+      setMobileVerified(false);
+      setEmailVerified(false);
+      setEmailVerificationMethod('NONE');
+      setSelectedChannel(null);
+      setOtpDigits(Array(6).fill(''));
+      setOtpError('');
+      setOtpMessage('');
+      setActiveChallenge(null);
+      setRegistrationConflict(false);
+      navigate('/register/verify', { replace: true });
     } catch (err) {
       const data = err.response?.data;
       if (data?.code === 'VALIDATION_FAILED') {
@@ -897,27 +1065,24 @@ export default function Register() {
           else if (mapped.mobile_number) mobileInputRef.current?.focus();
           else if (mapped.email) emailInputRef.current?.focus();
         } else {
-          setGeneralError(data?.detail || 'Unable to create registration draft. Please retry.');
+          setGeneralError('Unable to validate your details. Please review them and retry.');
         }
-      } else if (data?.code === 'EMAIL_ALREADY_REGISTERED') {
-        setServerErrors({ email: 'This email is already registered. Log in to continue.' });
-        emailInputRef.current?.focus();
-      } else if (
-        data?.code === 'MOBILE_NUMBER_ALREADY_REGISTERED' ||
-        data?.code === 'MOBILE_NUMBER_ALREADY_IN_USE' ||
-        data?.code === 'MOBILE_ALREADY_VERIFIED'
-      ) {
-        setServerErrors({
-          mobile_number: 'This mobile number is already registered. Log in to continue.',
-        });
-        mobileInputRef.current?.focus();
+      } else if (data?.code === 'REGISTRATION_CONFLICT') {
+        setRegistrationConflict(true);
       } else if (data?.code === 'INVALID_MOBILE_NUMBER') {
         setServerErrors({ mobile_number: 'Enter a valid 10-digit mobile number.' });
         mobileInputRef.current?.focus();
+      } else if (err.response?.status === 429) {
+        setRegistrationRetryAt(Date.now() + (retryAfterMilliseconds(err) || 60000));
+        setGeneralError('');
+      } else if (err.response?.status === 401) {
+        setRegistrationConflict(true);
       } else if (!err.response) {
-        setGeneralError('You appear to be offline. Reconnect to continue — your entries stay on this page.');
+        setGeneralError('Registration could not be reached. Check your connection and try again. Your details remain on this page.');
+      } else if (err.response.status >= 500) {
+        setGeneralError('Registration is temporarily unavailable. Please try again shortly.');
       } else {
-        setGeneralError(data?.detail || 'Unable to create registration draft. Please retry.');
+        setGeneralError('Unable to complete registration. Please review your details and retry.');
       }
     } finally {
       setLoading(false);
@@ -929,7 +1094,7 @@ export default function Register() {
   // STEP 2 HANDLERS: CONDITIONAL OTP & CONTACT UPDATE
   // ==========================================
   const handleSwitchChannel = async (nextChannel) => {
-    if (nextChannel === selectedChannel || otpBusy !== '') return;
+    if (!nextChannel || nextChannel === selectedChannel || otpBusy !== '' || otpActionLock.current) return;
 
     setOtpDigits(Array(6).fill(''));
     setOtpError('');
@@ -943,11 +1108,13 @@ export default function Register() {
 
     if (!online) return;
 
+    otpActionLock.current = true;
     setOtpBusy('switch');
     try {
       const response = await API.post('/applicants/me/verification/switch', {
         channel: nextChannel.toUpperCase(),
       });
+      updateServerClock(response.data);
       setVerificationState(response.data);
       setMobileVerified(response.data.mobile?.verified === true);
       setEmailVerified(response.data.email?.verified === true);
@@ -962,12 +1129,14 @@ export default function Register() {
       }
     } finally {
       setOtpBusy('');
+      otpActionLock.current = false;
     }
   };
 
   const handleSendOtp = async () => {
-    if (otpBusy !== '' || !online) return;
+    if (!selectedChannel || otpBusy !== '' || !online || otpActionLock.current) return;
     const channel = selectedChannel;
+    otpActionLock.current = true;
     setOtpBusy('send');
     setOtpError('');
     setOtpMessage('');
@@ -976,38 +1145,44 @@ export default function Register() {
     try {
       const response = await API.post(`/applicants/me/verification/${channel}/send`, {});
       const dispatch = response.data;
-      setNow(Date.now());
+      updateServerClock(dispatch);
       setRetryAt(0);
       setActiveChallenge({
         channel,
-        challengeStatus: 'ACTIVE',
         expiresAt: dispatch.expiresAt,
         resendAvailableAt: dispatch.resendAvailableAt,
       });
       setOtpDigits(Array(6).fill(''));
 
       const statusRes = await API.get('/applicants/me/verification/status');
+      updateServerClock(statusRes.data);
       setVerificationState(statusRes.data);
       setMobileVerified(statusRes.data.mobile?.verified === true);
       setEmailVerified(statusRes.data.email?.verified === true);
 
-      if (statusRes.data?.[channel]?.challengeStatus === 'DELIVERY_FAILED') {
+      const challengeStatus = statusRes.data?.[channel]?.challengeStatus;
+      if (challengeStatus?.startsWith('DELIVERY_')) {
         setActiveChallenge(null);
-        setOtpError('Code delivery failed. Check your contact details and retry after the resend timer.');
+        setOtpError(deliveryFailureMessage(channel, challengeStatus));
         return;
       }
 
-      setOtpMessage(
-        (statusRes.data?.deliveryMode || dispatch.deliveryMode) === 'MOCK'
-          ? 'Development test code generated. Check backend terminal logs for the 6-digit code.'
-          : channel === 'mobile'
-            ? 'Verification requested. Check your registered mobile number for a 6-digit code.'
-            : 'Verification requested. Check your registered email address for a 6-digit code.'
-      );
+      const deliveryMode = statusRes.data?.[channel]?.deliveryMode
+        || statusRes.data?.deliveryMode
+        || dispatch.deliveryMode;
+      setOtpMessage(challengeStatus === 'PENDING_DELIVERY'
+        ? `Your ${channel === 'mobile' ? 'SMS' : 'email'} request was accepted. Waiting for delivery confirmation.`
+        : deliveryMode === 'MOCK'
+          ? 'Development test code generated. No real SMS or email was sent.'
+          : `The ${channel === 'mobile' ? 'SMS' : 'email'} provider accepted the request. Check your contact for the code.`);
     } catch (err) {
       const data = err.response?.data;
-      const retry = Number(data?.retryAfterSeconds || err.response?.headers?.['retry-after']);
-      if (retry > 0) setRetryAt(Date.now() + retry * 1000);
+      updateServerClock(data);
+      const retry = retryAfterMilliseconds(err);
+      if (retry > 0) {
+        const serverTime = Date.parse(data?.serverTime);
+        setRetryAt((Number.isFinite(serverTime) ? serverTime : Date.now() + serverClockOffset) + retry);
+      }
       if (err.response?.status === 401) {
         setApplicantId(null);
         setRestoreNotice(restorationNotice(err, navigator.onLine));
@@ -1016,11 +1191,12 @@ export default function Register() {
       }
     } finally {
       setOtpBusy('');
+      otpActionLock.current = false;
     }
   };
 
   const handleVerifyOtp = async () => {
-    if (otpBusy !== '' || !online) return;
+    if (!selectedChannel || otpBusy !== '' || !online || otpActionLock.current) return;
     const channel = selectedChannel;
     const code = otpDigits.join('');
     if (code.length !== 6 || otpDigits.some((d) => !/^\d$/.test(d))) {
@@ -1028,6 +1204,7 @@ export default function Register() {
       return;
     }
 
+    otpActionLock.current = true;
     setOtpBusy('verify');
     setOtpError('');
     setOtpMessage('');
@@ -1035,6 +1212,7 @@ export default function Register() {
     try {
       await API.post(`/applicants/me/verification/${channel}/verify`, { code });
       const statusRes = await API.get('/applicants/me/verification/status');
+      updateServerClock(statusRes.data);
       setVerificationState(statusRes.data);
       setMobileVerified(statusRes.data.mobile?.verified === true);
       setEmailVerified(statusRes.data.email?.verified === true);
@@ -1044,24 +1222,68 @@ export default function Register() {
       setNeedsIndependentVerificationNotice(false);
       setActiveChallenge(null);
       setOtpVerifiedBanner(true);
-      setOtpMessage(
-        channel === 'mobile'
-          ? 'Mobile number verified! Continuing to payment…'
-          : 'Email address verified! Continuing to payment…'
-      );
-      setTimeout(() => {
-        goToStep(3, false, 3);
-      }, 450);
+      const contactVerifiedNow =
+        statusRes.data.mobile?.verified === true || statusRes.data.email?.verified === true;
+      setOtpMessage(contactVerifiedNow
+        ? `${channel === 'mobile' ? 'Mobile number' : 'Email address'} verified.`
+        : 'Contact verification was not confirmed.');
+      if (contactVerifiedNow) {
+        const { data: passwordStatus } = await API.get('/applicants/me/password/status');
+        if (typeof passwordStatus?.configured !== 'boolean' || typeof passwordStatus?.eligibleStep !== 'string') {
+          setGeneralError('Password setup could not be confirmed. Please retry to continue.');
+          return;
+        }
+        setOtpMessage(`${channel === 'mobile' ? 'Mobile number' : 'Email address'} verified. Continuing to password setup…`);
+        setTimeout(() => navigate(passwordStatus.configured
+          ? resolvePostAuthRoute(passwordStatus.eligibleStep)
+          : '/create-password', {
+          replace: true,
+          state: { automaticPasswordSetup: !passwordStatus.configured, registrationFlow: true },
+        }), 450);
+      }
     } catch (err) {
       const data = err.response?.data;
-      const retry = Number(data?.retryAfterSeconds || err.response?.headers?.['retry-after']);
-      if (retry > 0) setRetryAt(Date.now() + retry * 1000);
+      updateServerClock(data);
+      if (data?.code === 'PASSWORD_CREATION_DISABLED') {
+        setGeneralError('Password setup is required but is not available right now. Please contact support.');
+        return;
+      }
+      if (data?.code === 'PASSWORD_SETUP_REQUIRED') {
+        try {
+          const { data: passwordStatus } = await API.get('/applicants/me/password/status');
+          if (passwordStatus?.configured === false && typeof passwordStatus?.eligibleStep === 'string') {
+            navigate('/create-password', {
+              replace: true,
+              state: {
+                automaticPasswordSetup: true,
+                registrationFlow: !['DASHBOARD', 'WELCOME', 'MEMBERSHIP_OVERVIEW']
+                  .includes(passwordStatus.eligibleStep),
+              },
+            });
+            return;
+          }
+        } catch {
+          // The page can be refreshed to resolve the backend-owned onboarding state.
+        }
+        setGeneralError('Your verification succeeded. Refresh this page to continue with the required password setup.');
+        return;
+      }
+      if (!err.response || err.response.status >= 500) {
+        setGeneralError('Your verification succeeded, but password setup could not be checked. Refresh to resume safely.');
+        return;
+      }
+      const retry = retryAfterMilliseconds(err);
+      if (retry > 0) {
+        const serverTime = Date.parse(data?.serverTime);
+        setRetryAt((Number.isFinite(serverTime) ? serverTime : Date.now() + serverClockOffset) + retry);
+      }
       if (err.response?.status === 401) {
         setApplicantId(null);
         setRestoreNotice(restorationNotice(err, navigator.onLine));
-      } else if ([410, 429].includes(err.response?.status)) {
+      } else if ([400, 410, 429].includes(err.response?.status)) {
         try {
           const statusRes = await API.get('/applicants/me/verification/status');
+          updateServerClock(statusRes.data);
           setVerificationState(statusRes.data);
           setActiveChallenge(null);
         } catch {
@@ -1071,6 +1293,7 @@ export default function Register() {
       setOtpError(data?.detail || 'Verification code is invalid or expired. Please retry.');
     } finally {
       setOtpBusy('');
+      otpActionLock.current = false;
     }
   };
 
@@ -1084,7 +1307,7 @@ export default function Register() {
 
   const handleSaveContactChange = async (e) => {
     e.preventDefault();
-    if (otpBusy !== '' || !online) return;
+    if (otpBusy !== '' || !online || otpActionLock.current) return;
 
     const val = contactEditValue.trim();
     setContactEditTouched(true);
@@ -1109,6 +1332,7 @@ export default function Register() {
     }
 
     setOtpBusy('change-contact');
+    otpActionLock.current = true;
     setContactEditError('');
     setOtpError('');
 
@@ -1122,6 +1346,7 @@ export default function Register() {
       }
 
       const statusRes = await API.get('/applicants/me/verification/status');
+      updateServerClock(statusRes.data);
       setVerificationState(statusRes.data);
       setActiveChallenge(null);
       setOtpDigits(Array(6).fill(''));
@@ -1142,6 +1367,7 @@ export default function Register() {
       );
     } finally {
       setOtpBusy('');
+      otpActionLock.current = false;
     }
   };
 
@@ -1154,12 +1380,14 @@ export default function Register() {
   const isSelectedVerified = selectedChannel === 'mobile' ? mobileVerified : emailVerified;
   const resendAt = Date.parse(mergedChannelState?.resendAvailableAt) || 0;
   const cooldown = Math.max(0, Math.ceil((Math.max(resendAt, retryAt) - now) / 1000));
+  const registrationCooldown = Math.max(0, Math.ceil((registrationRetryAt - (now - serverClockOffset)) / 1000));
   const expiresAt = Date.parse(mergedChannelState?.expiresAt) || 0;
   const isExpired =
     mergedChannelState?.challengeStatus === 'EXPIRED' || (expiresAt > 0 && now >= expiresAt);
   const isLocked = mergedChannelState?.challengeStatus === 'LOCKED';
+  const isDeliveryPending = mergedChannelState?.challengeStatus === 'PENDING_DELIVERY';
   const hasChallenge =
-    isLocked || (expiresAt > 0 && ['ACTIVE', 'EXPIRED'].includes(mergedChannelState?.challengeStatus));
+    isLocked || (expiresAt > 0 && ['ACTIVE', 'EXPIRED', 'PENDING_DELIVERY'].includes(mergedChannelState?.challengeStatus));
   const expiresInSeconds = expiresAt > 0 ? Math.max(0, Math.ceil((expiresAt - now) / 1000)) : 0;
   const channelEnabled = mergedChannelState?.enabled !== false;
 
@@ -1219,11 +1447,13 @@ export default function Register() {
 
   return (
     <RegistrationLayout
-      currentStep={currentStep}
-      maxAllowedStep={maxAllowedStep}
+      currentStep={currentStep >= 3 ? currentStep + 1 : currentStep}
+      maxAllowedStep={maxAllowedStep >= 3 ? maxAllowedStep + 1 : maxAllowedStep}
       steps={STEP_LABELS}
       compactSteps={COMPACT_STEP_LABELS}
-      onStepClick={goToStep}
+      onStepClick={(step) => step === 3
+        ? navigate('/create-password', { state: { automaticPasswordSetup: true, registrationFlow: true } })
+        : goToStep(step >= 4 ? step - 1 : step)}
       title={pageTitle}
       subtitle={pageSubtitle}
       restoreNotice={restoreNotice}
@@ -1237,8 +1467,29 @@ export default function Register() {
           You appear to be offline. Reconnect to continue — your entries stay on this page.
         </StatusMessage>
       )}
-      {generalError && (
+      {registrationConflict && currentStep === 1 ? (
+        <div className="zp-registration-conflict" role="alert">
+          <strong>Unable to create your account.</strong>
+          <p>If you already have an account, sign in or resume your registration.</p>
+          <div className="zp-registration-conflict-links">
+            <Link to="/login" className="zp-registration-conflict-link">Sign in</Link>
+            <Link
+              to="/login"
+              state={{ registrationRecovery: true }}
+              className="zp-registration-conflict-link"
+            >
+              Resume registration
+            </Link>
+          </div>
+        </div>
+      ) : generalError && (
         <FormError error={generalError} onDismiss={() => setGeneralError('')} />
+      )}
+      {currentStep === 1 && registrationCooldown > 0 && (
+        <div className="zp-rate-limit-alert" role="alert">
+          <strong>Please wait before trying again.</strong>
+          <span>You can continue in {formatCountdown(registrationCooldown)}.</span>
+        </div>
       )}
       {(currentStep === 1 || editingContactChannel === 'email') && !emailPolicy && (
         emailPolicyError ? <StatusMessage kind="error">
@@ -1340,7 +1591,7 @@ export default function Register() {
                     disabled={linkResendCooldown > 0 || linkBusy || !online}
                     onClick={handleSendLinkingOtp}
                   >
-                    {linkResendCooldown > 0 ? `Resend in ${linkResendCooldown}s` : 'Resend code'}
+                    {linkResendCooldown > 0 ? `Resend in ${formatCountdown(linkResendCooldown)}` : 'Resend code'}
                   </SecondaryButton>
                 </div>
               </form>
@@ -1372,7 +1623,7 @@ export default function Register() {
                 value={formData.full_name}
                 onChange={handlePersonalChange}
                 onBlur={() => handleFieldBlur('full_name')}
-                placeholder="Enter your full legal name"
+                placeholder="Enter your full name"
                 autoComplete="name"
                 required
                 disabled={loading}
@@ -1380,31 +1631,24 @@ export default function Register() {
                 error={getFieldError('full_name')}
               />
 
-              <PhoneInput
+              <IndianMobileInput
                 id="google-mobile-number"
                 label="Mobile number"
                 name="mobile_number"
-                leadingIcon={<Smartphone size={18} strokeWidth={1.9} />}
                 inputRef={googleMobileInputRef}
                 value={formData.mobile_number}
                 onChange={handlePersonalChange}
-                onRejectedInput={(message) =>
-                  setInputRestrictionErrors((prev) => ({ ...prev, mobile_number: message || undefined }))
-                }
                 onBlur={() => handleFieldBlur('mobile_number')}
-                placeholder="10-digit mobile number"
+                placeholder="Enter mobile number"
                 required
                 disabled={loading}
-                valid={isFieldFormatValid('mobile_number')}
                 error={getFieldError('mobile_number')}
                 helperText="For important updates about your account."
               />
 
-              <MembershipSummary />
-
               <div className="zp-step-actions">
-                <LoadingButton loading={loading} disabled={!online || !emailPolicy || Object.values(liveFieldErrors).some(Boolean)}>
-                  Continue
+                <LoadingButton loading={loading} disabled={!online || !emailPolicy || registrationCooldown > 0 || Object.values(liveFieldErrors).some(Boolean)}>
+                  {registrationCooldown > 0 ? `Try again in ${registrationCooldown}s` : 'Continue'}
                 </LoadingButton>
               </div>
             </form>
@@ -1433,7 +1677,7 @@ export default function Register() {
                 value={formData.full_name}
                 onChange={handlePersonalChange}
                 onBlur={() => handleFieldBlur('full_name')}
-                placeholder="Enter your full legal name"
+                placeholder="Enter your full name"
                 autoComplete="name"
                 required
                 disabled={loading || googleLoading}
@@ -1441,22 +1685,17 @@ export default function Register() {
                 error={getFieldError('full_name')}
               />
 
-              <PhoneInput
+              <IndianMobileInput
                 id="mobile-number"
                 label="Mobile number"
                 name="mobile_number"
-                leadingIcon={<Smartphone size={18} strokeWidth={1.9} />}
                 inputRef={mobileInputRef}
                 value={formData.mobile_number}
                 onChange={handlePersonalChange}
-                onRejectedInput={(message) =>
-                  setInputRestrictionErrors((prev) => ({ ...prev, mobile_number: message || undefined }))
-                }
                 onBlur={() => handleFieldBlur('mobile_number')}
-                placeholder="10-digit mobile number"
+                placeholder="Enter mobile number"
                 required
                 disabled={loading || googleLoading}
-                valid={isFieldFormatValid('mobile_number')}
                 error={getFieldError('mobile_number')}
               />
 
@@ -1479,19 +1718,12 @@ export default function Register() {
                 valid={isFieldFormatValid('email')}
                 error={getFieldError('email')}
                 suggestion={emailSuggestion}
-                helperText={loading
-                  ? 'Checking your details and email domain…'
-                  : emailPolicy && !validateRegistrationEmail(formData.email, emailPolicy)
-                    ? 'Email provider accepted. Ownership has not been verified.'
-                    : 'Use a supported email provider. Email ownership is checked separately.'}
                 onApplySuggestion={(suggestion) => {
                   setFormData((prev) => ({ ...prev, email: suggestion }));
                   setServerErrors((prev) => ({ ...prev, email: undefined }));
                   setGeneralError('');
                 }}
               />
-
-              <MembershipSummary />
 
               <div className="zp-step-actions">
                 <LoadingButton loading={loading} disabled={!online || !emailPolicy || Object.values(liveFieldErrors).some(Boolean)}>
@@ -1527,9 +1759,9 @@ export default function Register() {
             </StatusMessage>
           )}
 
-          {import.meta.env.DEV && verificationState?.deliveryMode === 'MOCK' && (
+          {import.meta.env.DEV && mergedChannelState?.deliveryMode === 'MOCK' && (
             <StatusMessage kind="info">
-              Local development mode: test codes are logged to backend terminal logs.
+              Local development mode: no real SMS or email is sent; this channel uses a test code.
             </StatusMessage>
           )}
 
@@ -1539,8 +1771,6 @@ export default function Register() {
             mobileVerified={mobileVerified}
             emailVerified={emailVerified}
             emailVerificationMethod={emailVerificationMethod}
-            maskedMobile={maskedMobileDest}
-            maskedEmail={maskedEmailDest}
             disabled={otpBusy !== ''}
           />
 
@@ -1567,7 +1797,6 @@ export default function Register() {
                   <h2 className="zp-channel-title">
                     {selectedChannel === 'mobile' ? 'Mobile verification' : 'Email verification'}
                   </h2>
-                  <span className="zp-required-pill">Selected</span>
                 </div>
 
                 <div className="zp-channel-destination-row">
@@ -1589,26 +1818,19 @@ export default function Register() {
                 {editingContactChannel === selectedChannel && (
                   <form className="zp-change-contact-form" onSubmit={handleSaveContactChange} noValidate>
                     {selectedChannel === 'mobile' ? (
-                      <PhoneInput
+                      <IndianMobileInput
                         id="edit-mobile-number"
                         label="New mobile number"
                         name="new_mobile"
-                        leadingIcon={<Smartphone size={18} />}
                         value={contactEditValue}
                         onChange={(ev) => {
                           setContactEditValue(ev.target.value);
                           setContactEditError('');
                         }}
-                        onRejectedInput={setContactEditError}
                         onBlur={() => setContactEditTouched(true)}
-                        placeholder="10-digit mobile number"
+                        placeholder="Enter mobile number"
                         required
                         disabled={otpBusy !== ''}
-                        valid={
-                          Boolean(contactEditValue.trim()) &&
-                          !contactEditError &&
-                          !validateMobile(contactEditValue)
-                        }
                         error={contactEditError || (contactEditTouched ? validateMobile(contactEditValue) : '')}
                       />
                     ) : (
@@ -1677,7 +1899,9 @@ export default function Register() {
                 {hasChallenge && !isLocked && (
                   <div className="zp-otp-entry-section">
                     <p className="zp-otp-instructions">
-                      {selectedChannel === 'mobile'
+                      {isDeliveryPending
+                        ? `Waiting for ${selectedChannel === 'mobile' ? 'SMS' : 'email'} delivery confirmation.`
+                        : selectedChannel === 'mobile'
                         ? 'Enter the 6-digit code sent to your mobile number.'
                         : 'Enter the 6-digit code sent to your email address.'}
                     </p>
@@ -1688,7 +1912,7 @@ export default function Register() {
                         setOtpDigits(nextDigits);
                         if (otpError) setOtpError('');
                       }}
-                      disabled={otpBusy !== '' || isExpired || !online}
+                      disabled={otpBusy !== '' || isExpired || isDeliveryPending || !online}
                       hasError={Boolean(otpError)}
                       isSuccess={otpVerifiedBanner}
                     />
@@ -1697,8 +1921,11 @@ export default function Register() {
                         Code expired. Please request a new code.
                       </p>
                     ) : expiresInSeconds > 0 ? (
-                      <p className="zp-otp-timer-msg">Code expires in {expiresInSeconds}s</p>
+                      <p className="zp-otp-timer-msg">Code expires in {formatCountdown(expiresInSeconds)}</p>
                     ) : null}
+                    <p className="zp-otp-timer-msg" role="status">
+                      {mergedChannelState?.remainingAttempts ?? 5} verification attempts remaining.
+                    </p>
                   </div>
                 )}
 
@@ -1716,6 +1943,7 @@ export default function Register() {
                         loading={otpBusy === 'verify'}
                         disabled={
                           isExpired ||
+                          isDeliveryPending ||
                           isLocked ||
                           !online ||
                           otpBusy !== '' ||
@@ -1730,7 +1958,7 @@ export default function Register() {
                         disabled={cooldown > 0 || otpBusy !== '' || !online || !channelEnabled}
                         onClick={handleSendOtp}
                       >
-                        {cooldown > 0 ? `Resend in ${cooldown}s` : 'Resend code'}
+                        {cooldown > 0 ? `Resend code in ${formatCountdown(cooldown)}` : 'Resend code'}
                       </SecondaryButton>
                     </>
                   ) : (
@@ -1741,7 +1969,7 @@ export default function Register() {
                       onClick={handleSendOtp}
                     >
                       {cooldown > 0
-                        ? `Send in ${cooldown}s`
+                        ? `Send in ${formatCountdown(cooldown)}`
                         : selectedChannel === 'mobile'
                           ? 'Send SMS code'
                           : 'Send email code'}

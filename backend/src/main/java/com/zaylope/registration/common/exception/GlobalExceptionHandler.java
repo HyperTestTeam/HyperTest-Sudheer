@@ -271,10 +271,17 @@ public class GlobalExceptionHandler {
 	@ExceptionHandler(VerificationDeliveryUnavailableException.class)
 	public ResponseEntity<ProblemDetail> handleVerificationDeliveryUnavailable(
 			VerificationDeliveryUnavailableException exception) {
-		return problem(
-				HttpStatus.SERVICE_UNAVAILABLE,
-				"Verification code delivery is temporarily unavailable. Please try again shortly.",
-				"VERIFICATION_DELIVERY_UNAVAILABLE");
+		return switch (exception.reason()) {
+			case NOT_CONFIGURED -> problem(HttpStatus.SERVICE_UNAVAILABLE,
+					"Verification delivery is not configured for this channel.",
+					"VERIFICATION_DELIVERY_NOT_CONFIGURED");
+			case PROVIDER_REJECTED -> problem(HttpStatus.BAD_GATEWAY,
+					"The verification provider rejected the delivery request.",
+					"VERIFICATION_DELIVERY_REJECTED");
+			case TEMPORARY_UNAVAILABLE -> problem(HttpStatus.SERVICE_UNAVAILABLE,
+					"Verification delivery is temporarily unavailable. Please retry shortly.",
+					"VERIFICATION_DELIVERY_TEMPORARY");
+		};
 	}
 
 	@ExceptionHandler(ApplicantVerificationRequiredException.class)
@@ -346,10 +353,12 @@ public class GlobalExceptionHandler {
 	public ResponseEntity<ProblemDetail> handleOtpAttemptLimitExceeded(
 			OtpAttemptLimitExceededException exception) {
 		ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS,
-				"Too many incorrect verification attempts. Request a new code later.");
+				"Too many incorrect verification attempts. Wait for the temporary lockout to end before requesting another code.");
 		problem.setProperty("code", "OTP_ATTEMPTS_EXCEEDED");
-		problem.setProperty("retryAfterSeconds", 60);
-		return ResponseEntity.status(429).header("Retry-After", "60").body(problem);
+		problem.setProperty("retryAfterSeconds", exception.retryAfterSeconds());
+		if (exception.serverTime() != null) problem.setProperty("serverTime", exception.serverTime());
+		if (exception.retryAt() != null) problem.setProperty("retryAvailableAt", exception.retryAt());
+		return ResponseEntity.status(429).header("Retry-After", String.valueOf(exception.retryAfterSeconds())).body(problem);
 	}
 
 	@ExceptionHandler(OtpRateLimitException.class)

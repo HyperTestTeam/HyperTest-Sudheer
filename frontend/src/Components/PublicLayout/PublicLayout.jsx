@@ -24,6 +24,11 @@ export default function PublicLayout() {
   return <div className="public-layout"><a className="public-skip" href="#public-content">Skip to content</a><Navbar /><div id="public-content" tabIndex="-1"><PageErrorBoundary key={pathname}><PageTransition routeKey={pathname}><Outlet /></PageTransition></PageErrorBoundary></div><Footer /></div>;
 }
 const metadata = {
+  '/create-password': ['Create password | ZayloPe', 'Complete password setup when your verified onboarding state requires it.'],
+  '/forgot-password': ['Forgot password | ZayloPe', 'Request secure account recovery.'],
+  '/forgot-password/verify': ['Verify recovery code | ZayloPe', 'Verify your recovery code to reset your password.'],
+  '/reset-password': ['Reset password | ZayloPe', 'Choose a new password with verified reset authorization.'],
+  '/change-password': ['Change password | ZayloPe', 'Securely change your account password.'],
   '/': ['ZayloPe | Shop. Share. Earn.', 'Explore ZayloPe membership information, planned shopping benefits and eligible affiliate opportunities within the Zaylo ecosystem.'],
   '/about': ['About ZayloPe | Connected Commerce and Affiliate Opportunities', 'Learn about ZayloPe’s purpose, planned connected commerce experience and responsible approach to eligible affiliate opportunities.'],
   '/how-it-works': ['How ZayloPe Works | The Affiliate Journey', 'Understand the planned journey from eligible product discovery and personal sharing links to qualifying orders and approved commissions.'],
@@ -35,7 +40,7 @@ const metadata = {
 export function RouteMetadata() {
   const { pathname } = useLocation();
   useEffect(() => {
-    const [title, description] = metadata[pathname] || ['Page not found | ZayloPe', 'Find your way to an available ZayloPe page.'];
+    const [title, description] = metadata[pathname] || (pathname === '/affiliate' || pathname.startsWith('/affiliate/') ? ['Affiliate Dashboard | ZayloPe', 'Discover Zaylo products, sharing tools and your member workspace.'] : ['Page not found | ZayloPe', 'Find your way to an available ZayloPe page.']);
     document.title = title;
     for (const [attribute, name, content] of [['name', 'description', description], ['property', 'og:title', title], ['property', 'og:description', description], ['property', 'og:type', 'website']]) {
       let element = document.head.querySelector(`meta[${attribute}="${name}"]`);

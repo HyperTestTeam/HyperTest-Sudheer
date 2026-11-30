@@ -2,9 +2,11 @@
 
 **Base path:** `/api/v1`  
 **Format:** JSON over HTTPS, except multipart uploads and the payment-provider webhook.  
-**Current runtime status:** Registration issues an applicant-scoped HttpOnly cookie. Applicant contact verification and login OTP endpoints are implemented; delivery depends on the configured provider and hash secret. Google authentication and account linking are also implemented. Spring Security/CSRF production hardening, administrator authentication, and payment-gateway signature verification remain future requirements.
+**Current runtime status:** Registration and account recovery use OTP proof before establishing an applicant session. Applicant contact verification and login OTP endpoints are implemented; delivery depends on the configured provider and hash secret. Google authentication and account linking are also implemented. Spring Security/CSRF production hardening, administrator authentication, and payment-gateway signature verification remain future requirements.
 
-**Implemented baseline:** `POST /api/v1/applicants/register` accepts `fullName`, `mobileNumber`, and `email`, saves an unverified draft, issues the applicant cookie, and returns HTTP `201` with `message` and `status`. The public response omits internal identifiers. Mobile inputs must be valid Indian numbers and are normalized to `+91` form. Repeated registration reuses an unverified draft; a verified number is rejected. Mobile verification is not performed during registration.
+**Implemented baseline:** `POST /api/v1/applicants/register` accepts `fullName`, `mobileNumber`, and `email`. It saves a draft only when contact reservations are available; duplicate/pending contacts receive the same generic HTTP `202` response as a newly accepted registration. It does not expose an applicant identifier or issue a session cookie. Mobile inputs must be valid Indian numbers and are normalized to `+91` form.
+
+**Registration challenge update:** The public `202` contract remains generic. The browser stays in the registration flow and calls `POST /api/v1/auth/registration/otp/request` with `{ "email": "...", "mobileNumber": "..." }`. That endpoint returns the same `LoginOtpRequestResponse` shape for a matching active draft and an ineligible/conflicting contact pair; only the matching draft gets a persisted `REGISTRATION` purpose email challenge. A random unbacked reference is returned otherwise. `POST /api/v1/auth/registration/otp/verify` accepts `{ "challengeId": "...", "identifier": "email", "code": "six digits" }`. Successful proof consumes only a `REGISTRATION` challenge, verifies that draft's email, and issues an onboarding-scoped cookie. Mobile verification remains separate and uses the existing applicant verification endpoint. The frontend then checks password status after both contacts are verified. Neither `202` nor an unbacked challenge grants a session or reveals account existence.
 
 ## 1. API conventions
 
@@ -12,7 +14,7 @@
 - Use plural resource names, stable IDs, UTC ISO-8601 timestamps, and JSON `camelCase`.
 - Validation is performed server-side for every field. Do not trust browser-supplied amounts, status, applicant IDs, provider status, or file metadata.
 - Registration is public and does not require an applicant cookie. Applicant-scoped routes derive ownership from the active applicant session cookie; internal numeric DB IDs are not accepted as authorization. The current session filter is temporary and is not a production security configuration.
-- Registration issues a 32-byte random opaque capability in the `ZAYLOPE_APPLICANT` HttpOnly, SameSite=Strict cookie, scoped to `/api/v1` and currently valid for 30 minutes. Only its SHA-256 hash is stored. Secure-cookie mode is controlled by `APPLICANT_SESSION_SECURE_COOKIE` and must be enabled in production. Renewal and recovery remain pending.
+- Successful OTP authentication/recovery issues a 32-byte random opaque capability in the `ZAYLOPE_APPLICANT` HttpOnly, SameSite=Strict cookie, scoped to `/api/v1` and currently valid for 30 minutes. Only its SHA-256 hash is stored. Registration itself does not issue a session. Secure-cookie mode is controlled by `APPLICANT_SESSION_SECURE_COOKIE` and must be enabled in production. Renewal remains pending.
 - Admin endpoints are not active until staff authentication is configured. Roles/identity provider/account provisioning are **PENDING CLIENT CONFIRMATION**.
 - Optional modules not implemented (email verification, bank capture, payment) must not be silently treated as completed.
 - Shared error format follows Spring `ProblemDetail` style; include `code`, `title`, `status`, `detail`, `instance`, optional `traceId`, and field-level `errors`. Never echo OTP, bank account, document content, tokens, or provider secrets.
@@ -42,7 +44,7 @@ Common status codes: `400` malformed/invalid request; `401` missing/invalid auth
 
 Public request body: `{ "identifier": "9876543210" }` or `{ "identifier": "person@custom-domain.dev" }`. Mobile identifiers are normalized to canonical `+91` format. Email normalization preserves local-part case and lowercases only the domain. Exact identity matching takes precedence; a case-insensitive fallback is limited to pre-migration legacy records for login recovery.
 
-The backend looks up only verified mobile/email identities or an eligible unverified email draft recovery. Restricted accounts and ineligible contacts do not receive a challenge. Rate limits run before the account lookup for every well-formed identifier. A challenge is saved only for an eligible target; OTP delivery starts asynchronously after the challenge transaction commits. Codes are never returned in JSON or ordinary logs.
+The backend looks up only verified mobile/email identities or an eligible unverified email draft recovery. The recovery endpoint can authenticate a verified email account or recover an eligible draft; both use the same generic response. Restricted accounts and ineligible contacts do not receive a challenge. Rate limits run before the account lookup for every well-formed identifier. A challenge is saved only for an eligible target; OTP delivery starts asynchronously after the challenge transaction commits. Codes are never returned in JSON or ordinary logs.
 
 Eligible, nonexistent, unverified, restricted, and unavailable-delivery cases use HTTP `200` with the same generic response shape and message. A nonexistent or ineligible identifier receives a random opaque reference with no corresponding challenge. This avoids revealing account existence through response content/status or synchronous provider latency. Delivery-provider failure leaves the eligible challenge unusable and still returns the generic response; the user can request another code after the cooldown.
 
@@ -71,7 +73,7 @@ Responses: `200` authenticated; `400 INVALID_OR_EXPIRED_OTP`; `429` abuse limit 
 
 ### `POST /applicants/register`
 
-**Auth:** Public. Creates the applicant and an applicant-scoped session capability in a single transaction. Successful responses set the HttpOnly `ZAYLOPE_APPLICANT` cookie; the JSON body does not include an applicant ID or token. Registration rate limiting is not yet implemented and is required before production.
+**Auth:** Public. Applies destination/IP registration-abuse limits before persistence. Creates an unverified applicant draft only when the submitted contacts can be reserved. Registration does not issue an applicant session or expose whether a mobile/email is already reserved.
 
 Request:
 
@@ -85,19 +87,33 @@ Request:
 
 The current request accepts only `fullName`, `mobileNumber`, and `email`. Mobile number must be a valid Indian 10-digit number beginning 6–9, either as national digits or `+91` plus those digits; the server stores `+91` form. Privacy-consent capture is not part of this endpoint; consent wording and whether explicit consent is required remain **PENDING CLIENT CONFIRMATION**.
 
-Response `201 Created`:
+Response `202 Accepted` (same status and body for a newly accepted registration and a uniqueness conflict):
 
 ```json
 {
-  "message": "Registration draft created successfully",
-  "status": "DRAFT"
+  "message": "If an eligible account matches, use sign-in or unfinished-registration recovery to continue.",
+  "status": "PENDING"
 }
 ```
 
-No applicant ID, registration ID, or access token is returned in JSON. Applicant authentication is provided by the response cookie for the applicant's protected registration workflow; lifecycle vocabulary and the final registration-ID trigger are **PENDING CLIENT CONFIRMATION**.
+No applicant ID, registration ID, access token, or session cookie is returned. The registration page continues with the dedicated `/auth/registration/otp/request` endpoint above. `/auth/recovery/otp/request` remains available for unfinished-application recovery from the sign-in page.
 
-**Validation:** `fullName`, `mobileNumber`, and `email` are required. The implementation trims surrounding whitespace, limits name/mobile/email lengths to 150/32/254 characters, validates email syntax, and validates/normalizes Indian mobile numbers. It does not verify number reachability. Email duplicate identity preserves local-part case and normalizes the domain to lowercase. A repeated pending mobile reuses its applicant draft; an already verified mobile is rejected.  
-**Current responses:** `201` saved and cookie issued; `400` malformed or invalid request; `409 EMAIL_ALREADY_REGISTERED` or `MOBILE_ALREADY_VERIFIED`; `503` database unavailable. Rate limiting (`429`) remains a security requirement before production.
+**Validation:** `fullName`, `mobileNumber`, and `email` are required. The implementation trims surrounding whitespace, limits name/mobile/email lengths to 150/32/254 characters, validates email syntax, and validates/normalizes Indian mobile numbers. It does not verify number reachability. Email duplicate identity preserves local-part case and normalizes the domain to lowercase. Existing verified accounts, active pending reservations, and registration locks are checked transactionally; database uniqueness constraints remain authoritative under concurrency.
+**Current responses:** `202` generic accepted response; `400` malformed or invalid request; `429` destination/IP abuse limit with retry timing; `503` database or verification configuration unavailable.
+
+## Current authenticated account APIs
+
+### `GET /applicants/me/profile`
+
+Requires an authenticated applicant session. Ownership is derived from the session; no applicant ID is accepted. Returns the signed-in applicant's full name, mobile number, email address, and server-authoritative verification flags.
+
+### `PUT /applicants/me/profile`
+
+Requires an authenticated applicant session. Accepts only `{ "fullName": "Example Applicant" }`; validates and normalizes the name before saving. It does not change contact values, contact ownership, verification state, payment, or membership.
+
+### `POST /applicants/me/password/change`
+
+Requires an existing password and recent authentication. Accepts `{ "currentPassword": "...", "password": "...", "confirmPassword": "..." }`. The backend validates the current password and requires the new password and confirmation to match after the approved normalization policy, then applies security screening, updates the existing credential and revokes active sessions and reset authorizations. The response clears the session cookie; the user must sign in again.
 
 ## 3. Historical MSG91 widget proposal (not active)
 

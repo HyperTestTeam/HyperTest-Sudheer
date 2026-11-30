@@ -25,9 +25,23 @@ class OtpSecurityTest {
         Instant now=Instant.parse("2026-11-20T00:00:00Z");
         var applicant=new com.zaylope.registration.applicant.Applicant("Sample","+919876543210","sample@example.test");
         var challenge=new ApplicantVerificationCode(applicant,ApplicantVerificationChannel.MOBILE,"a".repeat(64),now,now.plusSeconds(300),now.plusSeconds(60),1);
+        challenge.recordFailedAttempt();
+        challenge.recordFailedAttempt();
         String issuance=challenge.getIssuanceId();
         challenge.resend("b".repeat(64),now.plusSeconds(61),now.plusSeconds(361),now.plusSeconds(121),Duration.ofHours(1),5);
         assertNotEquals(issuance,challenge.getIssuanceId());
         assertEquals(now,challenge.getCreatedAt());
+        assertEquals(2,challenge.getAttemptCount());
+    }
+
+    @Test void resendStartsNewAttemptWindowOnlyAfterThePreviousWindowExpires() {
+        Instant now=Instant.parse("2026-11-20T00:00:00Z");
+        var applicant=new com.zaylope.registration.applicant.Applicant("Sample","+919876543210","sample@example.test");
+        var challenge=new ApplicantVerificationCode(applicant,ApplicantVerificationChannel.MOBILE,"a".repeat(64),now,now.plusSeconds(300),now.plusSeconds(30),1);
+        challenge.recordFailedAttempt();
+        challenge.resend("b".repeat(64),now.plusSeconds(31),now.plusSeconds(331),now.plusSeconds(61),Duration.ofMinutes(15),5);
+        assertEquals(1,challenge.getAttemptCount());
+        challenge.resend("c".repeat(64),now.plusSeconds(901),now.plusSeconds(1201),now.plusSeconds(931),Duration.ofMinutes(15),5);
+        assertEquals(0,challenge.getAttemptCount());
     }
 }

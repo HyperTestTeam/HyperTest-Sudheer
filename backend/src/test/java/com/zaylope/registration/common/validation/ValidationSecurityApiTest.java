@@ -21,8 +21,8 @@ import com.zaylope.registration.registration.ApplicantRegistrationWriter;
 import com.zaylope.registration.registration.ApplicantService;
 import com.zaylope.registration.session.ApplicantAccessSessionRepository;
 import com.zaylope.registration.session.ApplicantSessionPrincipal;
-import com.zaylope.registration.session.ApplicantSessionScope;
 import com.zaylope.registration.session.ApplicantSessionService;
+import com.zaylope.registration.verification.OtpAbuseGuard;
 import com.zaylope.registration.verification.ApplicantVerificationController;
 import com.zaylope.registration.verification.ApplicantVerificationService;
 import java.time.Clock;
@@ -80,7 +80,7 @@ class ValidationSecurityApiTest {
         validator.afterPropertiesSet();
 
         mockMvc = MockMvcBuilders.standaloneSetup(
-                        new ApplicantController(applicantService, sessionService),
+                        new ApplicantController(applicantService, mock(OtpAbuseGuard.class)),
                         new GoogleAuthController(googleAuthService, sessionService),
                         new ApplicantVerificationController(verificationService),
                         new ApplicantLoginController(
@@ -180,8 +180,7 @@ class ValidationSecurityApiTest {
     void registerAcceptsUnicodeNamePlusEmailAndSeparatedIndianMobile() throws Exception {
         when(applicantService.register(any(ApplicantRegistrationRequest.class)))
                 .thenReturn(new ApplicantRegistrationResult(
-                        new ApplicantRegistrationResponse("Registration draft created successfully", "DRAFT"),
-                        "token-123"));
+                        new ApplicantRegistrationResponse("Registration draft created successfully", "DRAFT")));
 
         mockMvc.perform(post("/api/v1/applicants/register")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -192,7 +191,7 @@ class ValidationSecurityApiTest {
                                   "email": "alex.kumar+work@sub.domain.co.in"
                                 }
                                 """))
-                .andExpect(status().isCreated());
+                .andExpect(status().isAccepted());
     }
 
     @Test
@@ -254,7 +253,6 @@ class ValidationSecurityApiTest {
     void writerServiceRejectsInvalidInputsAndNormalizesValidPersistence() {
         ApplicantRepository applicantRepo = mock(ApplicantRepository.class);
         ApplicantRegistrationLockRepository lockRepo = mock(ApplicantRegistrationLockRepository.class);
-        ApplicantSessionService sessionSvc = mock(ApplicantSessionService.class);
         when(lockRepo.findByMobileNumberForUpdate(any())).thenReturn(Optional.empty());
         when(lockRepo.saveAndFlush(any())).thenAnswer(inv -> inv.getArgument(0));
         when(applicantRepo.saveAndFlush(any())).thenAnswer(inv -> {
@@ -267,10 +265,8 @@ class ValidationSecurityApiTest {
             }
             return saved;
         });
-        when(sessionSvc.createFor(any(Applicant.class), any(ApplicantSessionScope.class))).thenReturn("sess-99");
-
         ApplicantRegistrationWriter writer = new ApplicantRegistrationWriter(
-                applicantRepo, lockRepo, sessionSvc,
+                applicantRepo, lockRepo,
                 EmailContactPolicyFixtures.policy(true, false),
                 new RegistrationProperties(Duration.ofMinutes(30)),
                 Clock.fixed(Instant.parse("2026-11-26T10:00:00Z"), ZoneOffset.UTC));

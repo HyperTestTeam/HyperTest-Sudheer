@@ -1,16 +1,20 @@
 /**
  * Centralized post-authentication destination resolver for ZayloPe.
- * Separates authentication outcomes from navigation so /welcome can be swapped
- * for the full affiliate dashboard later without rewriting login logic.
+ * Uses server-reported eligibility; the affiliate layout confirms active membership.
  */
-export const WELCOME_ROUTE = '/welcome';
+export const WELCOME_ROUTE = '/affiliate';
+
+export function hasActiveMembership(membership) {
+  return membership?.membershipStatus === 'ACTIVE' && Boolean(membership?.affiliateId);
+}
 
 export function resolvePostAuthRoute(eligibleStep) {
   switch (eligibleStep) {
     case 'DASHBOARD':
     case 'WELCOME':
-    case 'MEMBERSHIP_OVERVIEW':
       return WELCOME_ROUTE;
+    case 'MEMBERSHIP_OVERVIEW':
+      return '/welcome';
     case 'ACCOUNT':
       return '/register?step=1';
     case 'VERIFY':

@@ -2,6 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import API from '../../Services/api';
 import './VerificationPanel.css';
 
+function formatCountdown(totalSeconds) {
+  const safeSeconds = Math.max(0, Number(totalSeconds) || 0);
+  return `${String(Math.floor(safeSeconds / 60)).padStart(2, '0')}:${String(safeSeconds % 60).padStart(2, '0')}`;
+}
+
 function OtpDigits({ channel, value, onChange, disabled }) {
   const inputs = useRef([]);
 
@@ -200,7 +205,7 @@ function ChannelVerification({ channel, state, deliveryMode, online, blocked, on
           <OtpDigits channel={title} value={digits} onChange={setDigits} disabled={!online || busy !== '' || expired || locked} />
           {expired && <p className="verification-hint" role="status">This code has expired. Request a new code to continue.</p>}
           {!expired && !locked && expiresAt > 0 && (
-            <p className="verification-hint">Code expires in {Math.max(0, Math.ceil((expiresAt - serverNow) / 1000))} seconds.</p>
+            <p className="verification-hint">Code expires in {formatCountdown(Math.max(0, Math.ceil((expiresAt - serverNow) / 1000)))}</p>
           )}
           {locked && <p className="verification-hint" role="status">The attempt limit was reached. Request a new code when the resend timer allows.</p>}
         </>
@@ -213,12 +218,12 @@ function ChannelVerification({ channel, state, deliveryMode, online, blocked, on
               {busy === 'verify' ? 'Verifying…' : `Verify ${channel}`}
             </button>
             <button type="button" className="verification-resend" disabled={sendingDisabled} onClick={() => act('send')}>
-              {busy === 'send' ? 'Sending…' : cooldown > 0 ? `Resend in ${cooldown}s` : 'Resend code'}
+              {busy === 'send' ? 'Sending…' : cooldown > 0 ? `Resend code in ${formatCountdown(cooldown)}` : 'Resend code'}
             </button>
           </>
         ) : (
           <button type="button" className="verification-send" disabled={sendingDisabled} onClick={() => act('send')}>
-            {!state?.enabled ? 'Delivery not configured' : busy === 'send' ? 'Sending…' : cooldown > 0 ? `Send in ${cooldown}s` : 'Send code'}
+            {!state?.enabled ? 'Delivery not configured' : busy === 'send' ? 'Sending…' : cooldown > 0 ? `Send in ${formatCountdown(cooldown)}` : 'Send code'}
           </button>
         )}
       </div>
@@ -256,7 +261,7 @@ export default function VerificationPanel({ state, onStatus }) {
 
   return (
     <div className="verification-panel" aria-label="Contact verification">
-      <p className="verification-intro">Verify your mobile number first. Then you can verify your email address.</p>
+      <p className="verification-intro">Choose how you would like to receive your verification code.</p>
       {!online && <p className="verification-offline" role="status">You are offline. Reconnect to send or verify a code.</p>}
       {refreshError && <p className="verification-error" role="alert">{refreshError}</p>}
       {state?.deliveryMode === 'MOCK' && (
@@ -286,11 +291,11 @@ export default function VerificationPanel({ state, onStatus }) {
               <h3>Email verification</h3>
               <span className="verification-status">Locked</span>
             </div>
-            <p className="verification-hint">Verify your mobile number first to unlock email verification.</p>
+            <p className="verification-hint">Choose this option to receive a verification code by email.</p>
           </section>
         )}
       </div>
-      <p className="verification-footnote">Both contacts must be verified before you can continue.</p>
+      <p className="verification-footnote">You only need to verify one contact method.</p>
     </div>
   );
 }

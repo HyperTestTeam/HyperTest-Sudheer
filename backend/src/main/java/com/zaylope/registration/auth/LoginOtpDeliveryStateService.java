@@ -39,7 +39,9 @@ public class LoginOtpDeliveryStateService {
 
 	private boolean isDispatchable(ApplicantAuthChallenge challenge, LoginOtpDispatchEvent event) {
 		return (challenge.getPurpose() == ApplicantAuthChallenge.Purpose.LOGIN
+                        || challenge.getPurpose() == ApplicantAuthChallenge.Purpose.PASSWORD_RESET
 						|| challenge.getPurpose() == ApplicantAuthChallenge.Purpose.DRAFT_RECOVERY
+						|| challenge.getPurpose() == ApplicantAuthChallenge.Purpose.REGISTRATION
 						|| challenge.getPurpose() == ApplicantAuthChallenge.Purpose.LEGACY_EMAIL_RECOVERY
 						|| challenge.getPurpose() == ApplicantAuthChallenge.Purpose.LINK_GOOGLE)
 				&& challenge.getChannel() == event.channel()

@@ -19,6 +19,41 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 class ApplicantVerificationControllerTest {
 
+	@Test void submittedApplicantCannotUseAnOnboardingCapabilityToVerifyAnotherContact() {
+		var applicants = org.mockito.Mockito.mock(com.zaylope.registration.applicant.ApplicantRepository.class);
+		var applicant = new com.zaylope.registration.applicant.Applicant("Trusted Member", "+919876543210", "member@example.com");
+		applicant.markEmailVerified(java.time.Instant.now(), com.zaylope.registration.applicant.Applicant.EMAIL_METHOD_OTP);
+		applicant.markRegistrationSubmitted(java.time.Instant.now());
+		org.mockito.Mockito.when(applicants.findById(42L)).thenReturn(java.util.Optional.of(applicant));
+		var service = org.mockito.Mockito.mock(ApplicantVerificationService.class);
+		var sessions = org.mockito.Mockito.mock(com.zaylope.registration.session.ApplicantSessionService.class);
+		org.mockito.Mockito.when(sessions.isRecentlyAuthenticated("fixture")).thenReturn(true);
+		var controller = new ApplicantVerificationController(service, sessions, applicants);
+		org.junit.jupiter.api.Assertions.assertThrows(com.zaylope.registration.common.exception.RestrictedSessionScopeException.class,
+				() -> controller.sendMobileCode(new ApplicantSessionPrincipal(42L, com.zaylope.registration.session.ApplicantSessionScope.ONBOARDING, "fixture")));
+		org.mockito.Mockito.verifyNoInteractions(service);
+		controller.sendMobileCode(new ApplicantSessionPrincipal(42L, com.zaylope.registration.session.ApplicantSessionScope.AUTHENTICATED, "fixture"));
+		org.mockito.Mockito.verify(service).sendMobileCode(42L);
+	}
+
+	@Test void submittedApplicantMustReauthenticateAfterTheRecentAuthenticationWindow() {
+		var applicants = org.mockito.Mockito.mock(com.zaylope.registration.applicant.ApplicantRepository.class);
+		var applicant = new com.zaylope.registration.applicant.Applicant("Trusted Member", "+919876543210", "member@example.com");
+		applicant.markEmailVerified(java.time.Instant.now(), com.zaylope.registration.applicant.Applicant.EMAIL_METHOD_OTP);
+		applicant.markRegistrationSubmitted(java.time.Instant.now());
+		org.mockito.Mockito.when(applicants.findById(42L)).thenReturn(java.util.Optional.of(applicant));
+		var sessions = org.mockito.Mockito.mock(com.zaylope.registration.session.ApplicantSessionService.class);
+		org.mockito.Mockito.when(sessions.isRecentlyAuthenticated("stale-session")).thenReturn(false);
+		var service = org.mockito.Mockito.mock(ApplicantVerificationService.class);
+		var controller = new ApplicantVerificationController(service, sessions, applicants);
+
+		org.junit.jupiter.api.Assertions.assertThrows(
+				com.zaylope.registration.verification.ContactReauthenticationRequiredException.class,
+				() -> controller.sendMobileCode(new ApplicantSessionPrincipal(
+						42L, com.zaylope.registration.session.ApplicantSessionScope.AUTHENTICATED, "stale-session")));
+		org.mockito.Mockito.verifyNoInteractions(service);
+	}
+
 	private final ApplicantVerificationService verificationService =
 			mock(ApplicantVerificationService.class);
 	private final LocalValidatorFactoryBean validator = new LocalValidatorFactoryBean();
@@ -78,9 +113,9 @@ class ApplicantVerificationControllerTest {
 								ApplicantSessionPrincipal.REQUEST_ATTRIBUTE,
 								new ApplicantSessionPrincipal(42L)))
 				.andExpect(status().isServiceUnavailable())
-				.andExpect(jsonPath("$.code").value("VERIFICATION_DELIVERY_UNAVAILABLE"))
+				.andExpect(jsonPath("$.code").value("VERIFICATION_DELIVERY_TEMPORARY"))
 				.andExpect(jsonPath("$.detail").value(
-						"Verification code delivery is temporarily unavailable. Please try again shortly."));
+						"Verification delivery is temporarily unavailable. Please retry shortly."));
 	}
 
 	@Test

@@ -18,6 +18,7 @@ export const MAX_MOBILE_INPUT_LENGTH = 24;
 
 export const FULL_NAME_MESSAGE = messages.name;
 export const EMAIL_MESSAGE = messages.email;
+export const MOBILE_REQUIRED_MESSAGE = messages.mobileRequired;
 export const MOBILE_MESSAGE = messages.mobile;
 export const LOGIN_IDENTIFIER_MESSAGE = messages.identifier;
 
@@ -325,10 +326,11 @@ export function normalizePhoneInputValue(raw) {
     if (typeof raw !== 'string') {
         return null;
     }
-    if (/^[0-9]{0,10}$/.test(raw)) {
-        return raw;
-    }
-    return extractNationalIndianMobile(raw);
+    const withoutLeadingWhitespace = raw.replace(/^\s+/, '');
+    const nationalInput = withoutLeadingWhitespace.startsWith('+91')
+        ? withoutLeadingWhitespace.replace(/^(?:\+91[ -]?)+/, '')
+        : raw;
+    return extractNationalIndianMobile(nationalInput) || nationalInput;
 }
 
 export function isValidMobile(raw) {
@@ -336,6 +338,7 @@ export function isValidMobile(raw) {
 }
 
 export function validateMobile(raw) {
+    if (typeof raw !== 'string' || !raw.trim()) return MOBILE_REQUIRED_MESSAGE;
     return isValidMobile(raw) ? '' : MOBILE_MESSAGE;
 }
 

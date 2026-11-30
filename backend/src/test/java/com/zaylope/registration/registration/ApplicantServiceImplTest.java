@@ -1,6 +1,7 @@
 package com.zaylope.registration.registration;
 
 import com.zaylope.registration.applicant.Applicant;
+import com.zaylope.registration.common.exception.DuplicateEmailException;
 import com.zaylope.registration.common.exception.MobileAlreadyVerifiedException;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -28,8 +29,7 @@ class ApplicantServiceImplTest {
 		ApplicantRegistrationRequest request = new ApplicantRegistrationRequest(
 				"  Rahul Kumar  ", " 9876543210 ", " rahul@example.com ");
 		ApplicantRegistrationResult expected = new ApplicantRegistrationResult(
-				new ApplicantRegistrationResponse("Registration draft created successfully", "DRAFT"),
-				"opaque-test-session-token");
+				new ApplicantRegistrationResponse("Registration draft created successfully", "DRAFT"));
 		when(registrationWriter.register(request)).thenReturn(expected);
 
 		ApplicantRegistrationResult result = applicantService.register(request);
@@ -43,13 +43,25 @@ class ApplicantServiceImplTest {
 		ApplicantRegistrationRequest request = new ApplicantRegistrationRequest(
 				"Applicant One", "9876543210", "same@example.com");
 		ApplicantRegistrationResult expected = new ApplicantRegistrationResult(
-				new ApplicantRegistrationResponse("Registration draft created successfully", "DRAFT"),
-				"opaque-test-session-token");
+				new ApplicantRegistrationResponse("Registration draft created successfully", "DRAFT"));
 		when(registrationWriter.register(request))
 				.thenThrow(new DataIntegrityViolationException("duplicate"))
 				.thenReturn(expected);
 
 		assertEquals(expected, applicantService.register(request));
+
+		verify(registrationWriter, org.mockito.Mockito.times(2)).register(request);
+	}
+
+	@Test
+	void duplicateConstraintRetryCanResolveToAnExistingEmailConflict() {
+		ApplicantRegistrationRequest request = new ApplicantRegistrationRequest(
+				"Applicant One", "9876543210", "same@example.com");
+		when(registrationWriter.register(request))
+				.thenThrow(new DataIntegrityViolationException("duplicate"))
+				.thenThrow(new DuplicateEmailException());
+
+		Assertions.assertThrows(DuplicateEmailException.class, () -> applicantService.register(request));
 
 		verify(registrationWriter, org.mockito.Mockito.times(2)).register(request);
 	}

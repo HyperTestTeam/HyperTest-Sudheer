@@ -18,4 +18,17 @@ The current Google credential-token flow reads `GOOGLE_CLIENT_ID`; if Google sig
 
 A live credentialed preflight to the supplied Render backend from the Vercel origin returned HTTP 403 before these source changes. The new production profile defaults and explicit Render environment variable above address the source configuration, but require a redeploy and a post-deploy browser preflight check.
 
+## Pending SMTP configuration
+
+Production email OTP delivery is blocked until the Render service owner supplies:
+
+- `SMTP_HOST`
+- `SMTP_PORT`
+- `SMTP_USERNAME`
+- `SMTP_PASSWORD`
+- `SMTP_FROM`
+- `EMAIL_OTP_ENABLED=true`
+
+These values are deployment secrets and must not be placed in Git, Vercel `VITE_*` variables, or frontend environment files. Email delivery remains unverified until the approved SMTP provider and sender-domain settings pass a post-deploy test.
+
 Authentication cookies currently use `SameSite=Lax` for applicant/onboarding sessions and `SameSite=Strict` for password reset. The supplied Vercel and Render hostnames are cross-site, so credentialed CORS alone does not make these cookies reliably available to browser API calls. Keep the existing cookie policy; use same-site custom domains or obtain a security review before changing it. Authentication, registration, OTP and password-reset flows therefore remain unverified on these production hostnames.

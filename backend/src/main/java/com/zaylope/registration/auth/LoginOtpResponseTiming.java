@@ -5,8 +5,8 @@ import java.util.concurrent.locks.LockSupport;
 import java.util.function.LongConsumer;
 import java.util.function.LongSupplier;
 
-/** Pads public issuance responses outside the transaction, hiding ordinary lookup/write latency. */
-final class LoginOtpResponseTiming {
+/** Pads public authentication responses outside transactions, hiding ordinary lookup/write latency. */
+public final class LoginOtpResponseTiming {
 
 	static final long MIN_NANOS = 400_000_000L;
 	static final long JITTER_NANOS = 100_000_000L;
@@ -14,7 +14,7 @@ final class LoginOtpResponseTiming {
 	private final LongConsumer pause;
 	private final long deadline;
 
-	static LoginOtpResponseTiming start() {
+	public static LoginOtpResponseTiming start() {
 		return new LoginOtpResponseTiming(System::nanoTime, LockSupport::parkNanos,
 				ThreadLocalRandom.current().nextLong(JITTER_NANOS));
 	}
@@ -25,7 +25,7 @@ final class LoginOtpResponseTiming {
 		this.deadline = nanoTime.getAsLong() + MIN_NANOS + jitter;
 	}
 
-	void awaitDeadline() {
+	public void awaitDeadline() {
 		long remaining;
 		while ((remaining = deadline - nanoTime.getAsLong()) > 0 && !Thread.currentThread().isInterrupted()) {
 			pause.accept(remaining);

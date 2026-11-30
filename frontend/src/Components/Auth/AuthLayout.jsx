@@ -6,10 +6,11 @@ import { AuthCard } from './AuthComponents';
 import './AuthLayout.css';
 
 const CARD_SIZE_MAP = {
-  register: 'zp-auth-card-register',   // 640px
+  credential: 'zp-auth-card-credential', // 460px; shared by login and password flows
+  register: 'zp-auth-card-register',   // 460px
   compact: 'zp-auth-card-compact',     // 560px
   payment: 'zp-auth-card-payment',     // 680px
-  status: 'zp-auth-card-register',     // 640px
+  status: 'zp-auth-card-register',     // 460px
 };
 
 /**
@@ -39,7 +40,7 @@ export default function AuthLayout({
   const sizeClass = CARD_SIZE_MAP[resolvedSize] || CARD_SIZE_MAP.compact;
 
   return (
-    <div className={`zp-auth-shell ${layoutVariant === 'login' ? 'zp-auth-login' : ''}`}>
+    <div className={`zp-auth-shell ${resolvedSize === 'register' ? 'zp-auth-register' : ''} ${resolvedSize === 'credential' ? 'zp-auth-credential' : ''} ${layoutVariant === 'login' ? 'zp-auth-login' : ''}`}>
       <a href="#main-content" className="zp-skip-link">
         Skip to main content
       </a>

@@ -262,6 +262,10 @@ public class Applicant {
 		return mobileVerified || isTrustedEmailVerified();
 	}
 
+	public boolean hasBothContactsVerified() {
+		return mobileVerified && isTrustedEmailVerified();
+	}
+
 	public boolean hasValidPersonalDetails() {
 		return fullName != null && !fullName.isBlank()
 				&& mobileNumber != null && !mobileNumber.isBlank()
@@ -322,11 +326,19 @@ public class Applicant {
 	}
 
 	public void markEmailVerified(Instant verifiedAt, String method) {
+		markEmailVerified(verifiedAt, method, true);
+	}
+
+	public void markRegistrationEmailVerified(Instant verifiedAt) {
+		markEmailVerified(verifiedAt, EMAIL_METHOD_OTP, false);
+	}
+
+	private void markEmailVerified(Instant verifiedAt, String method, boolean releaseUnverifiedMobileReservation) {
 		emailVerifiedAt = verifiedAt;
 		emailVerificationMethod = (method == null || method.isBlank()) ? EMAIL_METHOD_OTP : method;
 		activeEmailKey = normalizeEmail(email);
 		pendingEmailExpiresAt = null;
-		if (!mobileVerified) {
+		if (releaseUnverifiedMobileReservation && !mobileVerified) {
 			pendingMobileKey = null;
 			pendingMobileExpiresAt = null;
 		}

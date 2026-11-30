@@ -6,8 +6,6 @@ import com.zaylope.registration.common.exception.DuplicateEmailException;
 import com.zaylope.registration.common.exception.MobileAlreadyVerifiedException;
 import com.zaylope.registration.common.exception.MobileNumberAlreadyUsedException;
 import com.zaylope.registration.config.RegistrationProperties;
-import com.zaylope.registration.session.ApplicantSessionScope;
-import com.zaylope.registration.session.ApplicantSessionService;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -40,9 +38,6 @@ class ApplicantRegistrationWriterTest {
 	@Mock
 	private ApplicantRegistrationLockRepository lockRepository;
 
-	@Mock
-	private ApplicantSessionService applicantSessionService;
-
 	private ApplicantRegistrationWriter writer;
 
 	@BeforeEach
@@ -50,30 +45,26 @@ class ApplicantRegistrationWriterTest {
 		writer = new ApplicantRegistrationWriter(
 				applicantRepository,
 				lockRepository,
-				applicantSessionService,
 				com.zaylope.registration.common.validation.EmailContactPolicyFixtures.policy(false, false),
 				new RegistrationProperties(Duration.ofMinutes(30)),
 				Clock.fixed(NOW, ZoneOffset.UTC));
 	}
 
 	@Test
-	void newRegistrationCreatesAnUnverifiedApplicantWithOnboardingSession() {
+	void newRegistrationCreatesAnUnverifiedApplicantWithoutAnOnboardingSession() {
 		ApplicantRegistrationLock lock = new ApplicantRegistrationLock("+919876543210");
 		ApplicantRegistrationRequest request = new ApplicantRegistrationRequest(
 				"Sai Sudheer", "9876543210", "kishore.test@example.com");
 		when(lockRepository.findByMobileNumberForUpdate("+919876543210")).thenReturn(Optional.of(lock));
 		when(applicantRepository.existsByMobileNumberAndMobileVerifiedTrue("+919876543210")).thenReturn(false);
 		when(applicantRepository.findByPendingMobileKeyForUpdate("+919876543210")).thenReturn(Optional.empty());
-		when(applicantRepository.findByEmailIgnoreCaseAndEmailVerifiedAtIsNotNull("kishore.test@example.com")).thenReturn(Optional.empty());
+		when(applicantRepository.findByEmailAndEmailVerifiedAtIsNotNull("kishore.test@example.com")).thenReturn(Optional.empty());
 		when(applicantRepository.findByActiveEmailKeyForUpdate("kishore.test@example.com")).thenReturn(Optional.empty());
 		when(applicantRepository.saveAndFlush(any(Applicant.class))).thenAnswer(inv -> inv.getArgument(0));
-		when(applicantSessionService.createFor(any(Applicant.class), eq(ApplicantSessionScope.ONBOARDING)))
-				.thenReturn("session-token");
 
 		ApplicantRegistrationResult result = writer.register(request);
 
 		assertEquals("DRAFT", result.response().status());
-		assertEquals("session-token", result.sessionToken());
 		verify(applicantRepository).saveAndFlush(argThat(saved ->
 				"Sai Sudheer".equals(saved.getFullName())
 						&& "+919876543210".equals(saved.getMobileNumber())
@@ -94,7 +85,6 @@ class ApplicantRegistrationWriterTest {
 		when(applicantRepository.findByPendingMobileKeyForUpdate("+919876543210")).thenReturn(Optional.of(existing));
 
 		assertThrows(MobileNumberAlreadyUsedException.class, () -> writer.register(request));
-		verify(applicantSessionService, never()).createFor(any(), any());
 	}
 
 	@Test
@@ -108,15 +98,12 @@ class ApplicantRegistrationWriterTest {
 		when(lockRepository.findByMobileNumberForUpdate("+919876543210")).thenReturn(Optional.of(lock));
 		when(applicantRepository.existsByMobileNumberAndMobileVerifiedTrue("+919876543210")).thenReturn(false);
 		when(applicantRepository.findByPendingMobileKeyForUpdate("+919876543210")).thenReturn(Optional.of(expiredDraft));
-		when(applicantRepository.findByEmailIgnoreCaseAndEmailVerifiedAtIsNotNull("newowner@example.com")).thenReturn(Optional.empty());
+		when(applicantRepository.findByEmailAndEmailVerifiedAtIsNotNull("newowner@example.com")).thenReturn(Optional.empty());
 		when(applicantRepository.findByActiveEmailKeyForUpdate("newowner@example.com")).thenReturn(Optional.of(expiredDraft));
 		when(applicantRepository.saveAndFlush(any(Applicant.class))).thenAnswer(inv -> inv.getArgument(0));
-		when(applicantSessionService.createFor(any(Applicant.class), eq(ApplicantSessionScope.ONBOARDING)))
-				.thenReturn("fresh-token");
 
 		ApplicantRegistrationResult result = writer.register(request);
 
-		assertEquals("fresh-token", result.sessionToken());
 		assertNull(expiredDraft.getPendingMobileKey());
 		assertNull(expiredDraft.getActiveEmailKey());
 		assertEquals("+919876543210", expiredDraft.getMobileNumber());
@@ -130,11 +117,10 @@ class ApplicantRegistrationWriterTest {
 		when(lockRepository.findByMobileNumberForUpdate("+919876543210")).thenReturn(Optional.of(lock));
 		when(applicantRepository.existsByMobileNumberAndMobileVerifiedTrue("+919876543210")).thenReturn(false);
 		when(applicantRepository.findByPendingMobileKeyForUpdate("+919876543210")).thenReturn(Optional.empty());
-		when(applicantRepository.findByEmailIgnoreCaseAndEmailVerifiedAtIsNotNull("kishore.test@example.com"))
+		when(applicantRepository.findByEmailAndEmailVerifiedAtIsNotNull("kishore.test@example.com"))
 				.thenReturn(Optional.of(new Applicant("Existing", "+919111111111", "kishore.test@example.com")));
 
 		assertThrows(DuplicateEmailException.class, () -> writer.register(request));
-		verify(applicantSessionService, never()).createFor(any(), any());
 	}
 
 	@Test
@@ -145,13 +131,11 @@ class ApplicantRegistrationWriterTest {
 		when(lockRepository.findByMobileNumberForUpdate("+919876543210")).thenReturn(Optional.of(lock));
 		when(applicantRepository.existsByMobileNumberAndMobileVerifiedTrue("+919876543210")).thenReturn(false);
 		when(applicantRepository.findByPendingMobileKeyForUpdate("+919876543210")).thenReturn(Optional.empty());
-		when(applicantRepository.findByEmailIgnoreCaseAndEmailVerifiedAtIsNotNull("Kishore.Test+Work@example.com"))
+		when(applicantRepository.findByEmailAndEmailVerifiedAtIsNotNull("Kishore.Test+Work@example.com"))
 				.thenReturn(Optional.empty());
 		when(applicantRepository.findByActiveEmailKeyForUpdate("Kishore.Test+Work@example.com"))
 				.thenReturn(Optional.empty());
 		when(applicantRepository.saveAndFlush(any(Applicant.class))).thenAnswer(inv -> inv.getArgument(0));
-		when(applicantSessionService.createFor(any(Applicant.class), eq(ApplicantSessionScope.ONBOARDING)))
-				.thenReturn("session-token");
 
 		writer.register(request);
 

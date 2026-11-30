@@ -86,6 +86,13 @@ public class ApplicantAccessSession {
 		return sessionScope;
 	}
 
+	public Instant getCreatedAt() { return createdAt; }
+
+	public boolean authorizes(long applicantId, Instant now) {
+		return applicant.getApplicantId() == applicantId && sessionScope == ApplicantSessionScope.AUTHENTICATED
+				&& revokedAt == null && expiresAt.isAfter(now);
+	}
+
 	public void revoke(Instant revokedAt) {
 		this.revokedAt = revokedAt;
 	}

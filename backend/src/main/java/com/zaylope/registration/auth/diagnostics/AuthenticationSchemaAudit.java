@@ -9,7 +9,10 @@ import java.util.*;
 public final class AuthenticationSchemaAudit {
     private static final List<String> TABLES = List.of("applicants", "applicant_auth_challenges",
             "applicant_verification_codes", "applicant_access_sessions", "otp_abuse_limits",
-            "applicant_onboarding_sessions", "affiliate_memberships", "payment_orders", "payment_transactions", "flyway_schema_history");
+            "applicant_onboarding_sessions", "affiliate_memberships", "payment_orders", "payment_transactions", "flyway_schema_history",
+            "applicant_bank_details", "applicant_documents", "applicant_document_audit_events", "mobile_registration_locks",
+            "payment_webhook_events", "daily_affiliate_id_counters", "affiliate_popup_daily",
+            "applicant_password_credentials", "applicant_security_events");
     private AuthenticationSchemaAudit() {}
 
     public static Map<String, Object> inspect(Connection connection, String expectedSchema) throws SQLException {
@@ -25,7 +28,7 @@ public final class AuthenticationSchemaAudit {
             report.put("databaseProduct", connection.getMetaData().getDatabaseProductName());
             report.put("databaseVersion", connection.getMetaData().getDatabaseProductVersion());
             report.put("server", rows(connection, "SELECT @@hostname AS hostname, @@port AS port, DATABASE() AS schema_name"));
-            var columns = rows(connection, "SELECT TABLE_NAME,COLUMN_NAME,COLUMN_TYPE,IS_NULLABLE,COLLATION_NAME,EXTRA "
+            var columns = rows(connection, "SELECT TABLE_NAME,COLUMN_NAME,COLUMN_TYPE,IS_NULLABLE,COLLATION_NAME,EXTRA,GENERATION_EXPRESSION "
                     + "FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=? ORDER BY TABLE_NAME,ORDINAL_POSITION", expectedSchema)
                     .stream().filter(row -> TABLES.contains(row.get("TABLE_NAME"))).toList();
             report.put("columns", columns);
@@ -78,6 +81,35 @@ public final class AuthenticationSchemaAudit {
                 integrity.put("noncanonicalMobiles", noncanonicalMobile);
             }
             report.put("identityIntegrity", integrity);
+            if (applicantColumns.containsAll(List.of("applicant_id", "mobile_number", "email_address"))) {
+                report.put("duplicateMobileGroups", rows(connection,
+                    "SELECT GROUP_CONCAT(applicant_id ORDER BY applicant_id) AS applicant_ids, COUNT(*) AS group_size "
+                    + "FROM applicants GROUP BY mobile_number HAVING COUNT(*)>1 ORDER BY MIN(applicant_id)"));
+                report.put("duplicateEmailGroups", rows(connection,
+                    "SELECT GROUP_CONCAT(applicant_id ORDER BY applicant_id) AS applicant_ids, COUNT(*) AS group_size "
+                    + "FROM applicants GROUP BY email_address HAVING COUNT(*)>1 ORDER BY MIN(applicant_id)"));
+                report.put("reservationStates", rows(connection,
+                    "SELECT SUM(pending_mobile_key IS NOT NULL AND pending_mobile_expires_at>CURRENT_TIMESTAMP(6)) AS active_mobile, "
+                    + "SUM(pending_email_expires_at>CURRENT_TIMESTAMP(6)) AS active_email, "
+                    + "SUM(pending_mobile_key IS NOT NULL AND pending_mobile_expires_at<=CURRENT_TIMESTAMP(6)) AS expired_mobile, "
+                    + "SUM(active_email_key IS NOT NULL AND pending_email_expires_at<=CURRENT_TIMESTAMP(6)) AS expired_email "
+                    + "FROM applicants"));
+            }
+            if (present.contains("affiliate_memberships")) {
+                report.put("duplicateMembershipDependencies", rows(connection,
+                    "SELECT m.applicant_id, m.status FROM affiliate_memberships m JOIN applicants a ON a.applicant_id=m.applicant_id "
+                    + "WHERE (SELECT COUNT(*) FROM applicants other WHERE other.mobile_number=a.mobile_number)>1 "
+                    + "OR (SELECT COUNT(*) FROM applicants other WHERE other.email_address=a.email_address)>1"));
+            }
+            if (present.containsAll(List.of("payment_orders", "payment_transactions", "affiliate_memberships"))) {
+                report.put("relationshipIntegrity", rows(connection,
+                    "SELECT (SELECT COUNT(*) FROM payment_transactions t LEFT JOIN payment_orders o ON o.order_id=t.payment_order_id "
+                    + "WHERE o.order_id IS NULL OR o.applicant_id<>t.applicant_id OR o.gateway_order_id<>t.gateway_order_id) AS payment_relationship_mismatches, "
+                    + "(SELECT COUNT(*) FROM affiliate_memberships m LEFT JOIN applicants a ON a.applicant_id=m.applicant_id "
+                    + "WHERE a.applicant_id IS NULL) AS orphan_memberships, "
+                    + "(SELECT COUNT(*) FROM affiliate_memberships m JOIN applicants a ON a.applicant_id=m.applicant_id "
+                    + "WHERE a.affiliate_id IS NOT NULL AND a.affiliate_id<>m.affiliate_id) AS affiliate_id_conflicts"));
+            }
             if (applicantColumns.containsAll(List.of("email_verified_at", "email_verification_method", "mobile_verified", "approval_status"))) {
                 report.put("contactStates", rows(connection, "SELECT COUNT(*) AS applicants, "
                         + "SUM(email_verified_at IS NULL) AS unverified_email, "

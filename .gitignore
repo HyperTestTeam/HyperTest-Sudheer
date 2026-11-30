@@ -34,6 +34,39 @@ replay_pid*
 **/logs/
 /runtime-validation-report.md
 
+# Generated application previews and audit evidence
+/frontend/artifacts/
+/frontend/dist-password-preview/
+/frontend/qa/daily-promo-mockup.cjs
+/docs/audits/**/*.png
+!/docs/audits/password-availability-http/create-desktop.png
+!/docs/audits/password-availability-http/otp-create-existing-mobile.png
+!/docs/audits/password-availability-http/otp-sign-in-existing-mobile.png
+!/docs/audits/password-availability-http/otp-sign-in-no-password-mobile.png
+!/docs/audits/password-availability-screenshots/login/password-login-1366.png
+!/docs/audits/password-availability-screenshots/login/password-login-390.png
+!/docs/audits/phase3-screenshots/create-password-390.png
+!/docs/audits/phase3-screenshots/password-success-1366.png
+!/docs/audits/phase4-screenshots/login-success-1366.png
+!/docs/audits/phase4-screenshots/password-login-390.png
+!/docs/audits/phase5-screenshots/change-password-390.png
+!/docs/audits/phase5-screenshots/reset-password-390.png
+!/docs/audits/phase5-screenshots/reset-success-1366.png
+!/docs/audits/phase-b-screenshots/unified/change-password-390.png
+!/docs/audits/phase-b-screenshots/unified/create-password-1366.png
+!/docs/audits/phase-b-screenshots/unified/create-password-390.png
+!/docs/audits/phase-b-screenshots/unified/login-1366.png
+!/docs/audits/phase-b-screenshots/unified/login-390.png
+!/docs/audits/phase-b-screenshots/unified/reset-password-390.png
+/docs/audits/**/*-tests.json
+/docs/audits/**/*-database.json
+/docs/audits/**/*-http.json
+/docs/audits/**/*-regression.json
+/docs/audits/**/*-results.json
+/docs/audits/**/results.json
+/docs/audits/**/console-evidence.json
+/docs/audits/mock-otp-validation.json
+
 # Actual environments and secrets; templates are publishable
 .env
 .env.*
@@ -77,7 +110,8 @@ CODEX.md
 **/.factorypath
 **/.springBeans
 **/.idea/
-**/.vscode/
+**/.vscode/*
+!**/.vscode/extensions.json
 *.iml
 *.ipr
 *.iws
@@ -103,7 +137,7 @@ $RECYCLE.BIN/
 /frontend/qa/*.pdf
 /frontend/qa/*-results.json
 # Private historical reports and repository tooling
-/docs/architecture/*.json
+/docs/architecture/qa-path-updates.json
 /docs/architecture/repository-cleanup-audit.md
 /docs/deployment/github-inclusion.csv
 /docs/deployment/github-exclusion.csv
@@ -131,7 +165,7 @@ $RECYCLE.BIN/
 # Unreferenced duplicate asset exploration; preserved privately
 /frontend/src/assets copy/
 
-# Initial development baseline: private historical brief and one-time QA tools
+# Initial development baseline: one-time QA tools
 /frontend/qa/about-before.cjs
 /frontend/qa/about-capture.cjs
 /frontend/qa/about-spacing-capture.cjs
@@ -161,5 +195,4 @@ $RECYCLE.BIN/
 /frontend/qa/unified-scroll-debug.cjs
 /frontend/qa/fixtures/footer-design-preview.html
 /frontend/qa/fixtures/earn-visual-preview/
-/PRODUCT.md
 /docs/otp-verification-day6.md

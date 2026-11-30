@@ -25,6 +25,7 @@ public class ApplicantSessionService {
 
 	private static final int TOKEN_BYTES = 32;
 	private static final int TOKEN_LENGTH = 43;
+	public static final Duration RECENT_AUTHENTICATION_WINDOW = Duration.ofMinutes(5);
 
 	private final ApplicantAccessSessionRepository sessionRepository;
 	private final ApplicantSessionProperties properties;
@@ -50,6 +51,9 @@ public class ApplicantSessionService {
 
 	@Transactional
 	public String createFor(Applicant applicant, ApplicantSessionScope scope) {
+		if (scope == ApplicantSessionScope.AUTHENTICATED && !applicant.isContactVerified()) {
+			throw new IllegalStateException("Authenticated sessions require trusted contact ownership.");
+		}
 		byte[] tokenBytes = new byte[TOKEN_BYTES];
 		secureRandom.nextBytes(tokenBytes);
 		String token = Base64.getUrlEncoder().withoutPadding().encodeToString(tokenBytes);
@@ -85,6 +89,16 @@ public class ApplicantSessionService {
 			return Optional.empty();
 		}
 		return sessionRepository.findActiveSession(hashToken(token), clock.instant());
+	}
+
+	@Transactional(readOnly = true)
+	public boolean isRecentlyAuthenticated(String token) {
+		Instant now = clock.instant();
+		return findActiveSession(token)
+				.map(session -> session.createdAt() != null
+						&& !session.createdAt().isAfter(now)
+						&& now.isBefore(session.createdAt().plus(RECENT_AUTHENTICATION_WINDOW)))
+				.orElse(false);
 	}
 
 	@Transactional

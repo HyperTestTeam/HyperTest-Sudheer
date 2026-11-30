@@ -12,6 +12,8 @@ Do not disclose vulnerabilities, credentials, OTPs, personal data, or exploit de
 
 - The supplied frontend (`https://hyper-test-sudheer.vercel.app`) and backend (`https://hypertest-sudheer-1.onrender.com`) origins are cross-site. Browser cookie behavior and credentialed API requests require deployment verification with final hostnames and HTTPS.
 - CORS and custom-request-header behavior must be verified after the backend is deployed with the approved frontend origin.
+- Render must be configured with `APP_CORS_ALLOWED_ORIGIN=https://hyper-test-sudheer.vercel.app` (or the exact approved origins). Wildcard patterns are not a substitute for deployment approval.
+- SMTP delivery is a deployment blocker until Render has the approved `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM`, and enabled email OTP flags. Real credentials must remain outside Git and Vite variables.
 - Keep the existing `Secure` and `SameSite` cookie configuration unchanged until a security-approved same-site domain or deployment approach is in place.
 - Authentication, registration, OTP, and password-reset flows remain unverified until the cross-origin browser preflight passes.
 

@@ -110,7 +110,6 @@ class ApplicantDocumentServiceTest {
 			org.springframework.transaction.support.TransactionSynchronizationManager.clearSynchronization();
 		}
 	}
-
 	@Test
 	void refusesDocumentReadsThatDoNotBelongToTheApplicant() {
 		when(applicantRepository.findById(5L)).thenReturn(Optional.of(applicant));

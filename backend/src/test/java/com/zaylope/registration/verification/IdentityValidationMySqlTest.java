@@ -261,12 +261,14 @@ class IdentityValidationMySqlTest {
         String state;
         do {
             state = jdbc.queryForObject("SELECT challenge_status FROM applicant_verification_codes WHERE applicant_id=? AND verification_channel='EMAIL'", String.class, id);
-            if ("DELIVERY_FAILED".equals(state)) break;
+            if ("DELIVERY_TEMPORARY".equals(state)) break;
             Thread.sleep(25);
         } while (System.nanoTime() < deadline);
-        assertEquals("DELIVERY_FAILED", state);
+        assertEquals("DELIVERY_TEMPORARY", state);
         var status = tree(call(client, "GET", "/api/v1/applicants/me/verification/status", null));
-        assertEquals("DELIVERY_FAILED", status.path("email").path("challengeStatus").asText());
+        assertEquals("DELIVERY_TEMPORARY", status.path("email").path("challengeStatus").asText());
+        assertFalse(java.time.Instant.parse(status.path("email").path("resendAvailableAt").asText())
+                .isAfter(java.time.Instant.parse(status.path("serverTime").asText()).plusSeconds(1)));
         assertFalse(status.path("email").path("verified").asBoolean());
         assertNotEquals(200, call(client, "POST", "/api/v1/applicants/me/verification/email/verify", "{\"code\":\"000000\"}").statusCode());
     }

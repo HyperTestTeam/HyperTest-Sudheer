@@ -7,8 +7,6 @@ import com.zaylope.registration.common.exception.MobileAlreadyVerifiedException;
 import com.zaylope.registration.common.exception.MobileNumberAlreadyUsedException;
 import com.zaylope.registration.common.validation.EmailContactPolicy;
 import com.zaylope.registration.config.RegistrationProperties;
-import com.zaylope.registration.session.ApplicantSessionScope;
-import com.zaylope.registration.session.ApplicantSessionService;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Locale;
@@ -25,7 +23,6 @@ public class ApplicantRegistrationWriter {
 
 	private final ApplicantRepository applicantRepository;
 	private final ApplicantRegistrationLockRepository lockRepository;
-	private final ApplicantSessionService applicantSessionService;
 	private final EmailContactPolicy emailContactPolicy;
 	private final RegistrationProperties registrationProperties;
 	private final Clock clock;
@@ -34,13 +31,11 @@ public class ApplicantRegistrationWriter {
 	public ApplicantRegistrationWriter(
 			ApplicantRepository applicantRepository,
 			ApplicantRegistrationLockRepository lockRepository,
-			ApplicantSessionService applicantSessionService,
 			EmailContactPolicy emailContactPolicy,
 			RegistrationProperties registrationProperties,
 			Clock clock) {
 		this.applicantRepository = applicantRepository;
 		this.lockRepository = lockRepository;
-		this.applicantSessionService = applicantSessionService;
 		this.emailContactPolicy = emailContactPolicy;
 		this.registrationProperties = registrationProperties;
 		this.clock = clock;
@@ -49,11 +44,9 @@ public class ApplicantRegistrationWriter {
 	public ApplicantRegistrationWriter(
 			ApplicantRepository applicantRepository,
 			ApplicantRegistrationLockRepository lockRepository,
-			ApplicantSessionService applicantSessionService,
 			EmailContactPolicy emailContactPolicy) {
 		this(applicantRepository,
 				lockRepository,
-				applicantSessionService,
 				emailContactPolicy,
 				new RegistrationProperties(java.time.Duration.ofMinutes(30)),
 				Clock.systemUTC());
@@ -92,11 +85,13 @@ public class ApplicantRegistrationWriter {
 			}
 		}
 
-		if (applicantRepository.findByEmailIgnoreCaseAndEmailVerifiedAtIsNotNull(email).isPresent()) {
+		if (applicantRepository.findByEmailAndEmailVerifiedAtIsNotNull(email).isPresent()
+				|| applicantRepository.findLegacyVerifiedByEmailIgnoreCase(email).isPresent()) {
 			throw new DuplicateEmailException();
 		}
 
 		Optional<Applicant> activeEmailHolder = applicantRepository.findByActiveEmailKeyForUpdate(email);
+		if (activeEmailHolder.isEmpty()) activeEmailHolder = applicantRepository.findLegacyActiveEmailKeyForUpdate(email);
 		if (activeEmailHolder.isPresent()) {
 			Applicant existing = activeEmailHolder.get();
 			if (existing.isUnverifiedUncommittedDraft() && existing.isPendingEmailExpiredAt(now)) {
@@ -114,12 +109,10 @@ public class ApplicantRegistrationWriter {
 		lock.assign(applicant.getApplicantId(), reservationExpiresAt);
 		lockRepository.saveAndFlush(lock);
 
-		String sessionToken = applicantSessionService.createFor(applicant, ApplicantSessionScope.ONBOARDING);
 		return new ApplicantRegistrationResult(
 				new ApplicantRegistrationResponse(
 						REGISTRATION_SUCCESS_MESSAGE,
 						REGISTRATION_DRAFT,
-						"APP-" + applicant.getApplicantId()),
-				sessionToken);
+						"APP-" + applicant.getApplicantId()));
 	}
 }

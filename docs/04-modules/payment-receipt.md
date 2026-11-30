@@ -1,11 +1,7 @@
-# Payment Receipt Module (View & Download PDF)
+# Payment receipt
 
-- **Overview & Purpose**: Allows authenticated members with a verified payment (`paymentId` or `orderId`) to view their receipt inline and download it as a PDF (`BR-07`, `FR-08`).
-- **View Receipt (Existing)**:
-  - `MembershipSuccess.jsx` toggles `showReceipt` via **View payment receipt** / **Hide receipt** button, rendering `.zp-ms-receipt-box` with Receipt Status (`Verified & Captured`), Order Reference, Payment ID, and Amount Paid (incl. 18% GST).
-  - `MemberWelcomePage.jsx` also provides an inline `Payment receipt` drawer.
-- **Download Receipt (New)**:
-  - `frontend/src/utils/receiptPdf.js` (`buildReceiptPdfBytes`, `getReceiptFilename`, `downloadReceiptPdf`) generates a standards-compliant PDF 1.4 document client-side from verified `membership` state.
-  - Filename: `ZayloPe-Receipt-{receiptNumber}.pdf`.
-  - Downloads directly via Blob URL without opening a new tab or print dialog; includes loading state (`Preparing PDF...`), duplicate-click prevention, and inline error + **Retry** button.
-- **Verification Status**: **Implemented** (`npm run lint` 0 errors, `npm run build` passed, Node PDF-structure check passed; live browser E2E download unverified).
+The frontend includes a receipt presentation/download flow associated with payment state. A displayed receipt must be based on backend-confirmed payment data; a client-side view alone is not proof of settlement.
+
+The backend has Razorpay order creation, verification and webhook code. Live provider integration, settlement reconciliation, refund handling and the approved receipt/tax format were not validated here. Do not use mock payment state as a real receipt or run live charges as a smoke test.
+
+Membership amount, currency, taxes, refund policy and receipt requirements are **Pending Management Confirmation**. See [membership and payment](membership-and-payment.md), [API reference](../06-api/api-reference.md), and [pending decisions](../02-requirements/pending-business-decisions.md).

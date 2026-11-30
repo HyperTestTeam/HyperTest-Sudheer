@@ -9,6 +9,9 @@ import org.springframework.data.repository.query.Param;
 
 public interface ApplicantAuthChallengeRepository extends JpaRepository<ApplicantAuthChallenge, String> {
 
+	@Query("select c.applicant.applicantId from ApplicantAuthChallenge c where c.issuanceId = :issuanceId")
+	Optional<Long> findApplicantIdByIssuanceId(@Param("issuanceId") String issuanceId);
+
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	@Query("select c from ApplicantAuthChallenge c where c.issuanceId = :issuanceId")
 	Optional<ApplicantAuthChallenge> findByIssuanceIdForUpdate(@Param("issuanceId") String issuanceId);

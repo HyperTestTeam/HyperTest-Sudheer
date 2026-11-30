@@ -1,0 +1,62 @@
+.af-daily-dialog {
+  width: min(760px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  border: 0;
+  border-radius: 24px;
+  overflow: auto;
+  font-family: var(--zp-font-body, Inter, sans-serif);
+  animation: af-daily-enter 350ms ease both;
+}
+.af-daily-dialog::backdrop { background: #091f1861; backdrop-filter: none; }
+.af-daily-dialog .af-close {
+  position: sticky; top: 12px; float: right; z-index: 2;
+  width: 44px; height: 44px; min-height: 44px;
+  margin: 12px 12px -56px 0; border: 1px solid #dce7de;
+  border-radius: 50%; background: white; color: #083d31;
+}
+.af-daily-slide {
+  display: grid; grid-template-columns: 1.1fr 1fr; align-items: center;
+  min-height: 354px; padding: 64px 32px 30px; gap: 18px;
+  animation: af-daily-slide 350ms ease both;
+}
+.af-daily-kicker { font-size: 11px; font-weight: 750; letter-spacing: 1.7px; color: #006644; }
+.af-daily-dialog h2 {
+  max-width: none; font-family: var(--zp-font-heading, Manrope, sans-serif);
+  font-size: 34px; letter-spacing: -1.2px; line-height: 1.15; margin: 16px 0; color: #083d31;
+}
+.af-daily-copy p { min-height: 92px; font-size: 14px; line-height: 1.65; color: #52665c; margin: 0 0 20px; }
+.af-daily-cta {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  min-height: 44px; background: #083d31; color: white; text-decoration: none;
+  padding: 12px 18px; border-radius: 12px; font-size: 13px; font-weight: 650;
+}
+.af-daily-art { background: #eff5e9; border-radius: 20px; display: grid; place-items: center; min-height: 230px; overflow: hidden; }
+.af-daily-art img { width: 100%; height: 230px; object-fit: contain; }
+.af-daily-footer { display: flex; justify-content: space-between; align-items: center; padding: 14px 24px; border-top: 1px solid #e7eee5; gap: 8px; }
+.af-daily-footer .af-promotion-controls { margin: 0; gap: 0; }
+.af-daily-footer .af-promotion-controls button { width: 44px; height: 44px; min-width: 44px; min-height: 44px; padding: 0; }
+.af-daily-footer .af-promotion-dots { gap: 0; }
+.af-daily-footer .af-daily-later { min-height: 44px; background: transparent; border: 0; color: #52665c; font-size: 13px; }
+.af-daily-dialog :is(button,a):focus-visible { outline: 3px solid #008f63; outline-offset: -3px; }
+.af-daily-closing { animation: af-daily-exit 350ms ease both; }
+@keyframes af-daily-enter { from { opacity: 0; transform: translateY(12px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes af-daily-exit { to { opacity: 0; transform: translateY(8px) scale(.98); } }
+@keyframes af-daily-slide { from { opacity: .4; } to { opacity: 1; } }
+@media (max-width: 600px) {
+  .af-daily-slide { grid-template-columns: 1fr; gap: 18px; padding: 58px 24px 22px; min-height: 0; }
+  .af-daily-dialog h2 { font-size: 29px; margin: 12px 0; min-height: 68px; }
+  .af-daily-copy p { min-height: 92px; margin-bottom: 18px; }
+  .af-daily-art { min-height: 110px; }
+  .af-daily-art img { height: 110px; }
+  .af-daily-cta { width: 100%; box-sizing: border-box; }
+  .af-daily-footer { padding: 10px 8px; flex-wrap: wrap; justify-content: center; gap: 0; }
+  .af-daily-footer .af-daily-later { flex-basis: 100%; }
+}
+@media (max-width: 360px) {
+  .af-daily-dialog h2 { min-height: 100px; }
+  .af-daily-copy p { min-height: 116px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .af-daily-dialog, .af-daily-dialog * { animation: none !important; transition: none !important; }
+}

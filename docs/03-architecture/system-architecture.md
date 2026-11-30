@@ -1,19 +1,21 @@
-# System Architecture
+# System architecture
 
-ZayloPe is a two-tier web application consisting of a React 19 SPA (`frontend/`, port `5173`) and a Spring Boot 4.1.2 REST API (`backend/`, port `8080`) backed by MySQL 8 (`zaylope` schema).
+## Overview
 
-```mermaid
-flowchart LR
-    User["User Browser"] -->|HTTPS / JSON + HttpOnly Cookies| FE["React 19 + Vite SPA (:5173)"]
-    FE -->|REST API /api/v1/*| BE["Spring Boot 4.1.2 API (:8080)"]
-    BE -->|Spring Data JPA + Flyway| DB["MySQL 8 (zaylope)"]
-    BE -->|Order & Signature Verify| RZP["Razorpay API"]
-    RZP -->|Webhook /api/v1/webhooks/razorpay| BE
-    BE -->|ID Token Verify| GOOG["Google OAuth2"]
-    BE -->|SMTP / Dev Mock| OTP["OTP Delivery"]
+```text
+Browser (React 19 / Vite SPA)
+        | Axios, credentials, /api/v1
+        v
+Spring Boot 4 API (Java 21)
+        | Spring Data JPA + Flyway
+        v
+MySQL
 ```
 
-## Trust Boundaries
-- **Browser ↔ Backend**: Authenticated via HTTP-only cookies (`ZAYLOPE_APPLICANT`, `ZAYLOPE_ONBOARDING`) validated by `ApplicantSessionFilter`.
-- **Payment Verification**: Never trusted from client-only callbacks; verified server-side via Razorpay HMAC signature and webhook handlers.
-- **Database**: `spring.jpa.hibernate.ddl-auto=none`; schema evolution is strictly managed via Flyway (`V1`–`V13`).
+The browser app is under `frontend/`; the Spring application is under `backend/`. API requests are centralized in `frontend/src/Services/api.js`. Server modules follow controller/service/repository/entity patterns. Flyway SQL migrations under `backend/src/main/resources/db/migration/` are the schema history; current migration range is V1–V15. Hibernate `ddl-auto` is `none`.
+
+## External integrations and boundaries
+
+OTP delivery, Google OAuth, SMTP, Razorpay, document storage and bank-data encryption depend on environment configuration and provider availability. No live production integration was verified here. Client-side affiliate catalog and earnings are demo content; only server responses can establish persisted account/payment/membership state.
+
+The local branch has incoming company changes related to Docker, environment templates, API URL and CORS/security. Do not treat hosting configuration as final until these changes are integrated and reviewed. See [CI/CD handover](../11-deployment/ci-cd-handover.md), [API reference](../06-api/api-reference.md), and [database design](../05-database/database-design.md).

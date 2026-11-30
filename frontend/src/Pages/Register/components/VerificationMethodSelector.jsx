@@ -7,13 +7,11 @@ import { Smartphone, Mail, Check } from 'lucide-react';
  * verification across channels.
  */
 export default function VerificationMethodSelector({
-  selectedChannel = 'mobile',
+  selectedChannel = null,
   onSelect,
   mobileVerified = false,
   emailVerified = false,
   emailVerificationMethod = 'NONE',
-  maskedMobile = '',
-  maskedEmail = '',
   disabled = false,
 }) {
   const emailBadgeText =
@@ -50,9 +48,6 @@ export default function VerificationMethodSelector({
             )}
           </div>
           <span className="zp-method-option-sub">Receive an SMS code</span>
-          {maskedMobile && (
-            <span className="zp-method-option-dest">{maskedMobile}</span>
-          )}
         </button>
 
         <button
@@ -76,9 +71,6 @@ export default function VerificationMethodSelector({
             )}
           </div>
           <span className="zp-method-option-sub">Receive an email code</span>
-          {maskedEmail && (
-            <span className="zp-method-option-dest">{maskedEmail}</span>
-          )}
         </button>
       </div>
     </div>

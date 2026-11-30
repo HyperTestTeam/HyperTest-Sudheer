@@ -2,8 +2,8 @@ package com.zaylope.registration.common.validation;
 
 import com.zaylope.registration.common.exception.GlobalExceptionHandler;
 import com.zaylope.registration.registration.*;
-import com.zaylope.registration.session.ApplicantSessionService;
 import com.zaylope.registration.applicant.ApplicantRepository;
+import com.zaylope.registration.verification.OtpAbuseGuard;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.io.DefaultResourceLoader;
 import org.springframework.http.MediaType;
@@ -23,7 +23,7 @@ class EmailAdmissionBoundaryTest {
         var domains = mock(EmailDomainValidator.class);
         var service = new ApplicantServiceImpl(writer);
         service.configureEmailValidation(policy, domains);
-        var mvc = MockMvcBuilders.standaloneSetup(new ApplicantController(service, mock(ApplicantSessionService.class)))
+        var mvc = MockMvcBuilders.standaloneSetup(new ApplicantController(service, mock(OtpAbuseGuard.class)))
                 .setControllerAdvice(new GlobalExceptionHandler()).build();
         for (String domain : new String[] {"kin.com", "gmi.com", "12.12.im", "gmail.com.evil.dev", "mailinator.com"}) {
             mvc.perform(post("/api/v1/applicants/register").contentType(MediaType.APPLICATION_JSON)
@@ -39,7 +39,7 @@ class EmailAdmissionBoundaryTest {
         doThrow(new EmailDomainUnavailableException()).when(domains).validate("member@gmail.com");
         var service = new ApplicantServiceImpl(writer);
         service.configureEmailValidation(policy, domains);
-        var mvc = MockMvcBuilders.standaloneSetup(new ApplicantController(service, mock(ApplicantSessionService.class)))
+        var mvc = MockMvcBuilders.standaloneSetup(new ApplicantController(service, mock(OtpAbuseGuard.class)))
                 .setControllerAdvice(new GlobalExceptionHandler()).build();
         mvc.perform(post("/api/v1/applicants/register").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"fullName\":\"QA Applicant\",\"mobileNumber\":\"9876543210\",\"email\":\"member@gmail.com\"}"))
@@ -50,7 +50,7 @@ class EmailAdmissionBoundaryTest {
     void transactionalWriterRepeatsAdmissionChecksForNonHttpCallers() {
         var applicants = mock(ApplicantRepository.class);
         var locks = mock(ApplicantRegistrationLockRepository.class);
-        var writer = new ApplicantRegistrationWriter(applicants, locks, mock(ApplicantSessionService.class), policy);
+        var writer = new ApplicantRegistrationWriter(applicants, locks, policy);
         assertThrows(com.zaylope.registration.common.exception.InvalidRegistrationInputException.class,
                 () -> writer.register(new ApplicantRegistrationRequest("QA Applicant", "9876543210", "member@kin.com")));
         verifyNoInteractions(applicants, locks);

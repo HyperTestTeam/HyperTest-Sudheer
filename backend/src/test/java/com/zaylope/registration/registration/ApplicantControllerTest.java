@@ -3,13 +3,8 @@ package com.zaylope.registration.registration;
 import com.zaylope.registration.common.exception.DuplicateEmailException;
 import com.zaylope.registration.common.exception.GlobalExceptionHandler;
 import com.zaylope.registration.common.exception.MobileAlreadyVerifiedException;
-import com.zaylope.registration.config.ApplicantSessionProperties;
-import com.zaylope.registration.session.ApplicantAccessSessionRepository;
-import com.zaylope.registration.session.ApplicantSessionService;
-import java.time.Clock;
-import java.time.Duration;
-import java.time.Instant;
-import java.time.ZoneOffset;
+import com.zaylope.registration.verification.OtpAbuseGuard;
+import java.sql.SQLException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -37,19 +32,18 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class ApplicantControllerTest {
 
 	private ApplicantService applicantService;
+	private OtpAbuseGuard abuseGuard;
 	private LocalValidatorFactoryBean validator;
 	private MockMvc mockMvc;
 
 	@BeforeEach
 	void setUp() {
 		applicantService = org.mockito.Mockito.mock(ApplicantService.class);
+		abuseGuard = Mockito.mock(OtpAbuseGuard.class);
 		validator = new LocalValidatorFactoryBean();
 		validator.afterPropertiesSet();
-		ApplicantSessionService sessionService = new ApplicantSessionService(
-				Mockito.mock(ApplicantAccessSessionRepository.class),
-				new ApplicantSessionProperties("ZAYLOPE_APPLICANT", Duration.ofMinutes(30), false),
-				Clock.fixed(Instant.parse("2026-11-25T10:00:00Z"), ZoneOffset.UTC));
-		mockMvc = MockMvcBuilders.standaloneSetup(new ApplicantController(applicantService, sessionService))
+		mockMvc = MockMvcBuilders.standaloneSetup(new ApplicantController(
+						applicantService, abuseGuard))
 				.setControllerAdvice(new GlobalExceptionHandler())
 				.setValidator(validator)
 				.build();
@@ -61,11 +55,10 @@ class ApplicantControllerTest {
 	}
 
 	@Test
-	void exactThreeFieldPayloadReturnsCreatedResponseWithoutInternalId() throws Exception {
+	void registrationReturnsGenericAcceptedResponseWithoutApplicantIdOrSessionCookie() throws Exception {
 		when(applicantService.register(any(ApplicantRegistrationRequest.class)))
 				.thenReturn(new ApplicantRegistrationResult(
-						new ApplicantRegistrationResponse("Registration draft created successfully", "DRAFT"),
-						"opaque-test-session-token"));
+						new ApplicantRegistrationResponse("Registration draft created successfully", "DRAFT")));
 
 		mockMvc.perform(post("/api/v1/applicants/register")
 						.contentType(MediaType.APPLICATION_JSON)
@@ -73,15 +66,19 @@ class ApplicantControllerTest {
 								{
 								  "fullName": "Sai Sudheer",
 								  "mobileNumber": "9876543210",
-								  "email": "kishore.test@example.com"
+								  "email": "Kishore.Test+Work@EXAMPLE.COM"
 								}
-								"""))
-				.andExpect(status().isCreated())
-				.andExpect(jsonPath("$.message").value("Registration draft created successfully"))
-				.andExpect(jsonPath("$.status").value("DRAFT"))
+								""")
+						.with(request -> {
+							request.setRemoteAddr("203.0.113.9");
+							return request;
+						}))
+				.andExpect(status().isAccepted())
+				.andExpect(jsonPath("$.message").value(
+						"If an eligible account matches, use sign-in or unfinished-registration recovery to continue."))
+				.andExpect(jsonPath("$.status").value("PENDING"))
 				.andExpect(jsonPath("$.applicantId").doesNotExist())
-				.andExpect(header().string("Set-Cookie", containsString("HttpOnly")))
-				.andExpect(header().string("Set-Cookie", containsString("SameSite=Lax")));
+				.andExpect(header().doesNotExist("Set-Cookie"));
 
 		ArgumentCaptor<ApplicantRegistrationRequest> requestCaptor =
 				ArgumentCaptor.forClass(ApplicantRegistrationRequest.class);
@@ -89,7 +86,8 @@ class ApplicantControllerTest {
 		org.junit.jupiter.api.Assertions.assertEquals("Sai Sudheer", requestCaptor.getValue().fullName());
 		org.junit.jupiter.api.Assertions.assertEquals("9876543210", requestCaptor.getValue().mobileNumber());
 		org.junit.jupiter.api.Assertions.assertEquals(
-				"kishore.test@example.com", requestCaptor.getValue().email());
+				"Kishore.Test+Work@EXAMPLE.COM", requestCaptor.getValue().email());
+		verify(abuseGuard).checkRegistrationAttempt("Kishore.Test+Work@example.com", "203.0.113.9");
 	}
 
 	@Test
@@ -178,9 +176,23 @@ class ApplicantControllerTest {
 	}
 
 	@Test
-	void databaseConstraintViolationReturnsConflict() throws Exception {
+	void databaseConstraintViolationReturnsTheSameGenericResponse() throws Exception {
 		when(applicantService.register(any(ApplicantRegistrationRequest.class)))
-				.thenThrow(new DataIntegrityViolationException("duplicate key"));
+				.thenThrow(new DataIntegrityViolationException(
+						"duplicate key", new SQLException("duplicate key", "23000", 1062)));
+
+		mockMvc.perform(post("/api/v1/applicants/register")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content(validRequest()))
+				.andExpect(status().isAccepted())
+				.andExpect(jsonPath("$.message").value(
+						"If an eligible account matches, use sign-in or unfinished-registration recovery to continue."));
+	}
+
+	@Test
+	void unrelatedDataIntegrityFailureIsNotMaskedAsAcceptedRegistration() throws Exception {
+		when(applicantService.register(any(ApplicantRegistrationRequest.class)))
+				.thenThrow(new DataIntegrityViolationException("invalid persisted state"));
 
 		mockMvc.perform(post("/api/v1/applicants/register")
 						.contentType(MediaType.APPLICATION_JSON)
@@ -190,28 +202,41 @@ class ApplicantControllerTest {
 	}
 
 	@Test
-	void verifiedMobileRegistrationReturnsClearConflict() throws Exception {
+	void verifiedMobileRegistrationReturnsTheGenericResponse() throws Exception {
 		when(applicantService.register(any(ApplicantRegistrationRequest.class)))
 				.thenThrow(new MobileAlreadyVerifiedException());
 
 		mockMvc.perform(post("/api/v1/applicants/register")
 						.contentType(MediaType.APPLICATION_JSON)
 						.content(validRequest()))
-				.andExpect(status().isConflict())
-				.andExpect(jsonPath("$.code").value("MOBILE_ALREADY_VERIFIED"))
-				.andExpect(jsonPath("$.detail").value("This mobile number has already been verified."));
+				.andExpect(status().isAccepted())
+				.andExpect(jsonPath("$.status").value("PENDING"));
 	}
 
 	@Test
-	void duplicateEmailReturnsClearConflict() throws Exception {
+	void pendingMobileLockReturnsTheGenericResponse() throws Exception {
+		when(applicantService.register(any(ApplicantRegistrationRequest.class)))
+				.thenThrow(new com.zaylope.registration.common.exception.MobileNumberAlreadyUsedException());
+
+		mockMvc.perform(post("/api/v1/applicants/register")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content(validRequest()))
+				.andExpect(status().isAccepted())
+				.andExpect(jsonPath("$.message").value(
+						"If an eligible account matches, use sign-in or unfinished-registration recovery to continue."));
+	}
+
+	@Test
+	void duplicateEmailReturnsTheSameGenericResponse() throws Exception {
 		when(applicantService.register(any(ApplicantRegistrationRequest.class)))
 				.thenThrow(new DuplicateEmailException());
 
 		mockMvc.perform(post("/api/v1/applicants/register")
 						.contentType(MediaType.APPLICATION_JSON)
 						.content(validRequest()))
-				.andExpect(status().isConflict())
-				.andExpect(jsonPath("$.code").value("EMAIL_ALREADY_REGISTERED"));
+				.andExpect(status().isAccepted())
+				.andExpect(jsonPath("$.message").value(
+						"If an eligible account matches, use sign-in or unfinished-registration recovery to continue."));
 	}
 
 	private void assertInvalidRequest(String request, String field) throws Exception {

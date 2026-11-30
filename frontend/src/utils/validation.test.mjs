@@ -5,6 +5,7 @@ import {
     FULL_NAME_MESSAGE,
     LOGIN_IDENTIFIER_MESSAGE,
     MOBILE_MESSAGE,
+    MOBILE_REQUIRED_MESSAGE,
     extractNationalIndianMobile,
     getEmailDomainSuggestion,
     maskLoginIdentifier,
@@ -18,7 +19,7 @@ import {
     validateLoginIdentifier,
     validateMobile,
 } from './validation.js';
-import { resolvePostAuthRoute } from './authRedirect.js';
+import { hasActiveMembership, resolvePostAuthRoute } from './authRedirect.js';
 
 test('Full name accepts valid English, initials, punctuation, and Indian Unicode scripts', () => {
     const validCases = [
@@ -143,6 +144,9 @@ test('Email typo suggestions are explicit and never count as valid addresses', (
 
 test('Mobile accepts valid Indian formats and pasted +91 / space / hyphen separations', () => {
     const validCases = [
+        ['6123456789', '6123456789', '+916123456789'],
+        ['7123456789', '7123456789', '+917123456789'],
+        ['8123456789', '8123456789', '+918123456789'],
         ['9876543210', '9876543210', '+919876543210'],
         [' 9876543210 ', '9876543210', '+919876543210'],
         ['+919876543210', '9876543210', '+919876543210'],
@@ -162,8 +166,6 @@ test('Mobile accepts valid Indian formats and pasted +91 / space / hyphen separa
 
 test('Mobile rejects bad prefixes, wrong digit counts, letters, and malformed separators', () => {
     const invalidCases = [
-        '',
-        '   ',
         '1234567890',
         '5999999999',
         '987654321',
@@ -184,15 +186,20 @@ test('Mobile rejects bad prefixes, wrong digit counts, letters, and malformed se
         assert.equal(validateMobile(input), MOBILE_MESSAGE, `Expected rejection for mobile: ${JSON.stringify(input)}`);
         assert.equal(normalizeIndianMobile(input), null);
     }
+
+    assert.equal(validateMobile(''), MOBILE_REQUIRED_MESSAGE);
+    assert.equal(validateMobile('   '), MOBILE_REQUIRED_MESSAGE);
 });
 
-test('Phone field parser accepts national digits and complete Indian autofill/paste, rejects malformed or long input', () => {
+test('Mobile field separates a pasted India prefix and preserves invalid input for correction', () => {
     const acceptedCases = [
         ['', ''],
         ['9876', '9876'],
         ['9876543210', '9876543210'],
         ['+91 98765 43210', '9876543210'],
         ['+91-98765-43210', '9876543210'],
+        [' +91 98765 43210 ', '9876543210'],
+        ['+91+919876543210', '9876543210'],
         ['98765 43210', '9876543210'],
     ];
 
@@ -200,9 +207,11 @@ test('Phone field parser accepts national digits and complete Indian autofill/pa
         assert.equal(normalizePhoneInputValue(input), expected);
     }
 
-    for (const malformed of ['98765abc10', '98765432101', '+1 9876543210', '+91 98765 4321']) {
-        assert.equal(normalizePhoneInputValue(malformed), null);
+    for (const malformed of ['98765abc10', '98765432101', '+1 9876543210']) {
+        assert.equal(normalizePhoneInputValue(malformed), malformed);
     }
+    assert.equal(normalizePhoneInputValue('+91 98765 4321'), '98765 4321');
+    assert.equal(validateMobile(normalizePhoneInputValue('98765432101')), MOBILE_MESSAGE);
 });
 
 test('Login identifier accepts valid Indian mobile or email and rejects malformed values', () => {
@@ -219,13 +228,20 @@ test('Login identifier accepts valid Indian mobile or email and rejects malforme
     }
 });
 
-test('Centralized post-auth route resolver maps all 4-step and welcome destinations without review', () => {
-    assert.equal(resolvePostAuthRoute('DASHBOARD'), '/welcome');
-    assert.equal(resolvePostAuthRoute('WELCOME'), '/welcome');
+test('Centralized post-auth route resolver maps all registration and affiliate destinations without review', () => {
+    assert.equal(resolvePostAuthRoute('DASHBOARD'), '/affiliate');
+    assert.equal(resolvePostAuthRoute('WELCOME'), '/affiliate');
     assert.equal(resolvePostAuthRoute('ACCOUNT'), '/register?step=1');
     assert.equal(resolvePostAuthRoute('VERIFY'), '/register?step=2');
     assert.equal(resolvePostAuthRoute('PAYMENT'), '/register?step=3');
     assert.equal(resolvePostAuthRoute('PAYMENT_STATUS'), '/register?step=4');
     assert.equal(resolvePostAuthRoute('ACTIVATION_RECOVERY'), '/register?step=4');
     assert.equal(resolvePostAuthRoute('RESTRICTED'), '/register?step=4');
+});
+
+test('Active dashboard membership requires both ACTIVE status and a server-issued affiliate ID', () => {
+    assert.equal(hasActiveMembership({ membershipStatus: 'ACTIVE', affiliateId: 'ZP-123' }), true);
+    assert.equal(hasActiveMembership({ membershipStatus: 'PENDING_ACTIVATION', affiliateId: 'ZP-123' }), false);
+    assert.equal(hasActiveMembership({ membershipStatus: 'ACTIVE' }), false);
+    assert.equal(hasActiveMembership(null), false);
 });

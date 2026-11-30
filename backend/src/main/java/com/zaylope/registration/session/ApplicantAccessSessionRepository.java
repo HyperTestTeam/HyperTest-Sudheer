@@ -9,7 +9,11 @@ import org.springframework.data.repository.query.Param;
 
 public interface ApplicantAccessSessionRepository extends JpaRepository<ApplicantAccessSession, Long> {
 
-	record ActiveSessionProjection(Long applicantId, ApplicantSessionScope sessionScope) {}
+	record ActiveSessionProjection(Long applicantId, ApplicantSessionScope sessionScope, Instant createdAt) {
+		public ActiveSessionProjection(Long applicantId, ApplicantSessionScope sessionScope) {
+			this(applicantId, sessionScope, null);
+		}
+	}
 
 	@Query("""
 			select session.applicant.applicantId
@@ -25,7 +29,8 @@ public interface ApplicantAccessSessionRepository extends JpaRepository<Applican
 	@Query("""
 			select new com.zaylope.registration.session.ApplicantAccessSessionRepository$ActiveSessionProjection(
 				session.applicant.applicantId,
-				session.sessionScope
+				session.sessionScope,
+				session.createdAt
 			)
 			from ApplicantAccessSession session
 			where session.tokenHash = :tokenHash
@@ -41,6 +46,10 @@ public interface ApplicantAccessSessionRepository extends JpaRepository<Applican
 	int deleteExpiredSessions(@Param("now") Instant now);
 
 	Optional<ApplicantAccessSession> findByTokenHash(String tokenHash);
+
+	@org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+	@Query("select s from ApplicantAccessSession s where s.tokenHash = :hash")
+	Optional<ApplicantAccessSession> findByTokenHashForUpdate(@Param("hash") String hash);
 
 	@Modifying
 	@Query("update ApplicantAccessSession session set session.revokedAt = :now "

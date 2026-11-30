@@ -170,9 +170,11 @@ public class GoogleAuthService {
 
 		// 2. Check existing active/verified account by email (conflict / secure linking check)
 		Optional<Applicant> existingVerifiedByEmail = applicantRepository.findByEmailAndEmailVerifiedAtIsNotNull(email);
+		if (existingVerifiedByEmail.isEmpty()) existingVerifiedByEmail = applicantRepository.findLegacyVerifiedByEmailIgnoreCase(email);
 		Optional<Applicant> existingActiveByEmail = existingVerifiedByEmail.isPresent()
 				? existingVerifiedByEmail
 				: applicantRepository.findByActiveEmailKeyForUpdate(email);
+		if (existingActiveByEmail.isEmpty()) existingActiveByEmail = applicantRepository.findLegacyActiveEmailKeyForUpdate(email);
 
 		if (existingActiveByEmail.isPresent()) {
 			Applicant existing = existingActiveByEmail.get();
@@ -355,11 +357,13 @@ public class GoogleAuthService {
 			}
 		}
 
-		if (applicantRepository.findByEmailAndEmailVerifiedAtIsNotNull(email).isPresent()) {
+		if (applicantRepository.findByEmailAndEmailVerifiedAtIsNotNull(email).isPresent()
+				|| applicantRepository.findLegacyVerifiedByEmailIgnoreCase(email).isPresent()) {
 			throw new DuplicateEmailException();
 		}
 
 		Optional<Applicant> activeEmailHolder = applicantRepository.findByActiveEmailKeyForUpdate(email);
+		if (activeEmailHolder.isEmpty()) activeEmailHolder = applicantRepository.findLegacyActiveEmailKeyForUpdate(email);
 		if (activeEmailHolder.isPresent()) {
 			Applicant existing = activeEmailHolder.get();
 			if (existing.isUnverifiedUncommittedDraft() && (existing.isPendingEmailExpiredAt(now) || isAuthoritativeSession(session))) {

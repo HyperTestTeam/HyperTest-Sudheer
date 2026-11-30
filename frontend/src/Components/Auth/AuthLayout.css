@@ -114,6 +114,20 @@
   outline: none;
 }
 
+.zp-auth-register .zp-auth-topbar {
+  padding: 8px clamp(16px, 3vw, 32px) 2px;
+}
+
+.zp-auth-register .zp-auth-main {
+  padding: 4px clamp(16px, 3vw, 32px) 16px;
+}
+
+.zp-auth-register .zp-back-home {
+  min-height: 36px;
+  padding: 6px 12px;
+  font-size: 13px;
+}
+
 .zp-auth-content {
   width: 100%;
   margin-inline: auto;
@@ -124,7 +138,7 @@
 }
 
 .zp-auth-card-register-wrap {
-  max-width: var(--zp-card-max-register, 640px);
+  max-width: var(--zp-card-max-register, 460px);
 }
 
 .zp-auth-card-compact-wrap {
@@ -133,6 +147,46 @@
 
 .zp-auth-card-payment-wrap {
   max-width: var(--zp-card-max-payment, 680px);
+}
+
+/* Approved credential layout. Onboarding and payment keep their existing shell. */
+.zp-auth-card-credential-wrap { max-width: 460px; }
+.zp-auth-credential .zp-auth-topbar { padding: 8px 28px 2px; min-height: 44px; }
+.zp-auth-credential .zp-auth-main { padding: 10px 20px 14px; }
+.zp-auth-credential .zp-auth-card-credential { max-width: 460px; padding: 24px; border-radius: 24px; }
+.zp-auth-credential .zp-auth-card-heading { text-align: center; margin-bottom: 16px; }
+.zp-auth-credential .zp-auth-card-logo { justify-content: center; margin-bottom: 12px; }
+.zp-auth-credential .zp-auth-card-logo .brand { padding-inline: 0; font-size: 22px; min-height: 40px; }
+.zp-auth-credential .zp-auth-card-title { font-size: 26px; margin-bottom: 4px; }
+.zp-auth-credential .zp-auth-card-subtitle { font-size: 14.5px; line-height: 1.45; }
+.zp-auth-credential .zp-form-field { margin: 0; }
+.zp-auth-credential .zp-input-wrapper { min-height: 48px; height: 48px; padding-inline: 0; }
+.zp-auth-credential .zp-field-input { font-size: 16px; min-width: 0; padding-inline: 14px; }
+.zp-auth-credential .has-suffix .zp-field-input { padding-right: 12px; }
+.zp-auth-credential .has-suffix { padding-right: 0; }
+.zp-auth-credential .zp-input-status-slot { display: none; }
+.zp-auth-credential .zp-input-suffix { position: relative; right: auto; flex-shrink: 0; padding: 0 3px; }
+.zp-auth-credential :is(.zp-primary-button,.zp-secondary-button) { width: 100%; min-height: 48px; height: 48px; padding: 10px 16px; }
+.zp-auth-credential .zp-auth-footer { margin-top: 10px; }
+.zp-auth-credential .zp-auth-security-badge { display: none; }
+@media (max-width: 600px) {
+  .zp-auth-credential .zp-auth-topbar { padding: 10px 16px 2px; }
+  .zp-auth-credential .zp-auth-main { padding: 8px 16px 16px; }
+  .zp-auth-credential .zp-auth-card-credential { padding: 22px 18px; }
+  .zp-auth-credential .zp-auth-card-title { font-size: 24px; }
+}
+
+@media (max-width: 600px) {
+  .zp-auth-register .zp-auth-topbar { padding: 8px 16px 2px; }
+  .zp-auth-register .zp-auth-main {
+    justify-content: flex-start;
+    padding: 4px 16px 12px;
+  }
+  .zp-auth-register .zp-auth-card-register { padding: 20px; }
+}
+
+@media (max-width: 340px) {
+  .zp-auth-register .zp-auth-main { padding-inline: 8px; }
 }
 
 /* --------------------------------------------------------------------------
@@ -148,6 +202,29 @@
   box-shadow: var(--zp-shadow-card);
   box-sizing: border-box;
   animation: zp-card-enter var(--zp-dur-card, 350ms) var(--zp-ease) both;
+}
+
+.zp-auth-card-register {
+  max-width: 460px;
+  padding: 24px;
+}
+
+.zp-auth-card-register .zp-auth-card-heading {
+  margin-bottom: 12px;
+}
+
+.zp-auth-card-register .zp-auth-card-logo {
+  margin-bottom: 8px;
+}
+
+.zp-auth-card-register .zp-auth-card-title {
+  margin-bottom: 4px;
+  font-size: 26px;
+}
+
+.zp-auth-card-register .zp-auth-card-subtitle {
+  font-size: 14px;
+  line-height: 1.45;
 }
 
 @keyframes zp-card-enter {
@@ -231,7 +308,7 @@
 
 /* --------------------------------------------------------------------------
    Focused Form Column Width (<= 400px where Google Sign-In button aligns flush,
-   <= 520px otherwise inside expanded 640px / 560px cards)
+   <= 520px otherwise inside content-driven authentication cards)
    -------------------------------------------------------------------------- */
 .zp-form-column {
   width: 100%;
@@ -394,6 +471,7 @@
   .zp-auth-card {
     padding: clamp(24px, 5vw, 36px);
   }
+  .zp-auth-register .zp-auth-card-register { padding: 24px; }
 }
 
 @media (max-width: 520px) {
@@ -436,6 +514,10 @@
   .zp-auth-card-title {
     font-size: 24px;
   }
+}/* Reusable confirmed-ownership success mark; no hover dependency. */
+
+@media (max-width: 600px) {
+  .zp-auth-register .zp-auth-card-register { padding: 20px; }
 }/* Reusable confirmed-ownership success mark; no hover dependency. */
 .zp-auth-success { display:inline-flex; align-items:center; justify-content:center; width:60px; height:60px; border-radius:50%; background:var(--zp-valid-bg); border:2px solid var(--zp-valid-border); color:var(--zp-emerald); }
 .zp-auth-card .zp-auth-success.is-animated { animation:zp-auth-confirmed 450ms ease-out both; }
