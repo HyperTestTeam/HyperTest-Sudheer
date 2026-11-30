@@ -121,4 +121,18 @@ class ApplicantCorsTest {
         assertEquals(200, writeRes.getStatus());
         assertEquals("https://preview-123.vercel.app", writeRes.getHeader("Access-Control-Allow-Origin"));
     }
+
+    @Test void wildcardOriginSupportsCredentialedRequests() throws Exception {
+        WebConfiguration wildcardConfig = new WebConfiguration("*");
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", PATH);
+        request.setServletPath(PATH);
+        request.addHeader("Origin", "https://any-site.example");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        wildcardConfig.applicantCorsFilter().getFilter().doFilter(request, response,
+                (req, res) -> new MockFilterChain());
+
+        assertEquals("https://any-site.example", response.getHeader("Access-Control-Allow-Origin"));
+        assertEquals("true", response.getHeader("Access-Control-Allow-Credentials"));
+    }
 }

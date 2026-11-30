@@ -48,7 +48,13 @@ public final class CorsOriginPolicy {
 		while (trimmed.endsWith("/")) {
 			trimmed = trimmed.substring(0, trimmed.length() - 1);
 		}
-		if (trimmed.isEmpty() || "*".equals(trimmed) || !trimmed.contains("://")) {
+		if (trimmed.isEmpty()) {
+			return null;
+		}
+		if ("*".equals(trimmed)) {
+			return trimmed;
+		}
+		if (!trimmed.contains("://")) {
 			return null;
 		}
 		return trimmed;
