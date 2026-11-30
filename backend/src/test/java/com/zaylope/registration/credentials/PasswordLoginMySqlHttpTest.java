@@ -65,7 +65,9 @@ class PasswordLoginMySqlHttpTest {
         additionalBeans.accept(web);
         web.refresh();
         var servlet=Tomcat.addServlet(context,"phase4",new DispatcherServlet(web));servlet.setLoadOnStartup(1);context.addServletMappingDecoded("/","phase4");
-        addFilter(context,"origin",new ApplicantRequestSecurityFilter("http://localhost:5173"));
+        addFilter(context,"origin",new ApplicantRequestSecurityFilter(
+            new com.zaylope.registration.config.CorsOriginPolicy(
+                "http://localhost:5173", "", "https://*.vercel.app", true, false)));
         addFilter(context,"session",new ApplicantSessionFilter(sessions,new ApplicantSessionProperties("TEST_SESSION",Duration.ofMinutes(30),false),
             new tools.jackson.databind.ObjectMapper(),fixture.credentials,new PasswordCreationConfiguration.PasswordCreationFeature(true)));
         tomcat.start();origin="http://127.0.0.1:"+tomcat.getConnector().getLocalPort();

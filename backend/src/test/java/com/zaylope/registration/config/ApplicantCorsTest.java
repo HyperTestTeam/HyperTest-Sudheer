@@ -18,8 +18,18 @@ import static org.mockito.Mockito.*;
 
 class ApplicantCorsTest {
     private static final String ORIGIN = "http://localhost:5173";
+    private static final String PRODUCTION_ORIGIN = "https://hyper-test-sudheer.vercel.app";
+    private static final String PROJECT_DEPLOYMENT_ORIGIN =
+            "https://zaylope-git-main-team.vercel.app";
+    private static final String PUBLIC_PREVIEW_ORIGIN =
+            "https://unrelated-project.vercel.app";
+    private static final String CREDENTIAL_PATTERN =
+            "https://zaylope-*-team.vercel.app";
+    private static final String PUBLIC_PATTERN = "https://*.vercel.app";
     private static final String PATH = "/api/v1/applicants/me/verification/status";
-    private final WebConfiguration config = new WebConfiguration(ORIGIN);
+    private final CorsOriginPolicy originPolicy = new CorsOriginPolicy(
+            ORIGIN, CREDENTIAL_PATTERN, PUBLIC_PATTERN, true, false);
+    private final WebConfiguration config = new WebConfiguration();
     private final ApplicantSessionService sessions = mock(ApplicantSessionService.class);
     private final com.zaylope.registration.credentials.ApplicantPasswordCredentialRepository passwordCredentials =
             mock(com.zaylope.registration.credentials.ApplicantPasswordCredentialRepository.class);
@@ -28,23 +38,30 @@ class ApplicantCorsTest {
             new com.zaylope.registration.credentials.PasswordCreationConfiguration.PasswordCreationFeature(false));
 
     private MockHttpServletResponse request(String method, String origin, Cookie cookie) throws Exception {
+        return request(method, origin, cookie, "GET",
+                "accept,content-type,x-zaylope-request,authorization,x-admin-token,x-csrf-token,x-xsrf-token");
+    }
+
+    private MockHttpServletResponse request(
+            String method, String origin, Cookie cookie, String requestedMethod, String requestedHeaders)
+            throws Exception {
         MockHttpServletRequest request = new MockHttpServletRequest(method, PATH);
         request.setServletPath(PATH);
         request.addHeader("Origin", origin);
         if (cookie != null) request.setCookies(cookie);
         if (method.equals("OPTIONS")) {
-            request.addHeader("Access-Control-Request-Method", "GET");
-            request.addHeader("Access-Control-Request-Headers", "content-type,x-zaylope-request");
+            request.addHeader("Access-Control-Request-Method", requestedMethod);
+            request.addHeader("Access-Control-Request-Headers", requestedHeaders);
         }
         MockHttpServletResponse response = new MockHttpServletResponse();
-        config.applicantCorsFilter().getFilter().doFilter(request, response,
-                (req, res) -> new ApplicantRequestSecurityFilter(ORIGIN).doFilter(req, res,
+        config.applicantCorsFilter(originPolicy).getFilter().doFilter(request, response,
+                (req, res) -> new ApplicantRequestSecurityFilter(originPolicy).doFilter(req, res,
                         (r, s) -> sessionFilter.doFilter(r, s, new MockFilterChain())));
         return response;
     }
 
     @Test void corsRunsBeforeSessionAndRequestSecurityFilters() {
-        assertTrue(config.applicantCorsFilter().getOrder() < Ordered.HIGHEST_PRECEDENCE + 10);
+        assertTrue(config.applicantCorsFilter(originPolicy).getOrder() < Ordered.HIGHEST_PRECEDENCE + 10);
     }
 
     @Test void missingSessionRemainsUnauthorizedButBrowserCanReadIt() throws Exception {
@@ -82,6 +99,18 @@ class ApplicantCorsTest {
         assertEquals(ORIGIN, response.getHeader("Access-Control-Allow-Origin"));
         assertEquals("true", response.getHeader("Access-Control-Allow-Credentials"));
         assertTrue(response.getHeader("Access-Control-Allow-Headers").contains("x-zaylope-request"));
+        assertTrue(response.getHeader("Access-Control-Allow-Headers").contains("authorization"));
+        assertTrue(response.getHeader("Access-Control-Allow-Headers").contains("x-admin-token"));
+        assertTrue(response.getHeader("Access-Control-Allow-Headers").contains("accept"));
+        assertTrue(response.getHeader("Access-Control-Allow-Headers").contains("x-csrf-token"));
+        assertTrue(response.getHeader("Access-Control-Allow-Headers").contains("x-xsrf-token"));
+        assertTrue(response.getHeader("Access-Control-Allow-Methods").contains("GET"));
+        assertTrue(response.getHeader("Access-Control-Allow-Methods").contains("HEAD"));
+        assertTrue(response.getHeader("Access-Control-Allow-Methods").contains("POST"));
+        assertTrue(response.getHeader("Access-Control-Allow-Methods").contains("PUT"));
+        assertTrue(response.getHeader("Access-Control-Allow-Methods").contains("PATCH"));
+        assertTrue(response.getHeader("Access-Control-Allow-Methods").contains("DELETE"));
+        assertTrue(response.getHeader("Access-Control-Allow-Methods").contains("OPTIONS"));
         verifyNoInteractions(sessions);
     }
 
@@ -92,44 +121,101 @@ class ApplicantCorsTest {
         verifyNoInteractions(sessions);
     }
 
-    @Test void supportsMultipleNormalizedAndPatternOrigins() throws Exception {
-        String multiOrigin = "http://localhost:5173, https://hyper-test-sudheer.vercel.app/, https://*.vercel.app";
-        WebConfiguration multiConfig = new WebConfiguration(multiOrigin);
-        ApplicantRequestSecurityFilter securityFilter = new ApplicantRequestSecurityFilter(multiOrigin);
+    @Test void unapprovedPreflightIsRejectedBeforeSessionAuthentication() throws Exception {
+        var response = request("OPTIONS", "https://untrusted.example", null);
+        assertEquals(403, response.getStatus());
+        assertNull(response.getHeader("Access-Control-Allow-Origin"));
+        verifyNoInteractions(sessions);
+    }
+
+    @Test void supportsCommaSeparatedApprovedOrigins() throws Exception {
+        String secondOrigin = "https://zaylope.example.com";
+        String multiOrigin = PRODUCTION_ORIGIN + ", " + secondOrigin + "/";
+        CorsOriginPolicy multiPolicy = new CorsOriginPolicy(
+                multiOrigin, CREDENTIAL_PATTERN, PUBLIC_PATTERN, false, false);
+        WebConfiguration multiConfig = new WebConfiguration();
+        ApplicantRequestSecurityFilter securityFilter = new ApplicantRequestSecurityFilter(multiPolicy);
 
         MockHttpServletRequest preflight = new MockHttpServletRequest("OPTIONS", PATH);
         preflight.setServletPath(PATH);
-        preflight.addHeader("Origin", "https://hyper-test-sudheer.vercel.app");
+        preflight.addHeader("Origin", PRODUCTION_ORIGIN);
         preflight.addHeader("Access-Control-Request-Method", "POST");
         preflight.addHeader("Access-Control-Request-Headers", "content-type,x-zaylope-request");
         MockHttpServletResponse preflightRes = new MockHttpServletResponse();
-        multiConfig.applicantCorsFilter().getFilter().doFilter(preflight, preflightRes,
+        multiConfig.applicantCorsFilter(multiPolicy).getFilter().doFilter(preflight, preflightRes,
                 (req, res) -> securityFilter.doFilter(req, res, new MockFilterChain()));
 
         assertEquals(200, preflightRes.getStatus());
-        assertEquals("https://hyper-test-sudheer.vercel.app", preflightRes.getHeader("Access-Control-Allow-Origin"));
+        assertEquals(PRODUCTION_ORIGIN, preflightRes.getHeader("Access-Control-Allow-Origin"));
         assertEquals("true", preflightRes.getHeader("Access-Control-Allow-Credentials"));
 
         MockHttpServletRequest write = new MockHttpServletRequest("POST", PATH);
         write.setServletPath(PATH);
-        write.addHeader("Origin", "https://preview-123.vercel.app");
+        write.addHeader("Origin", PRODUCTION_ORIGIN);
         write.addHeader("X-Zaylope-Request", "1");
         MockHttpServletResponse writeRes = new MockHttpServletResponse();
-        multiConfig.applicantCorsFilter().getFilter().doFilter(write, writeRes,
+        multiConfig.applicantCorsFilter(multiPolicy).getFilter().doFilter(write, writeRes,
                 (req, res) -> securityFilter.doFilter(req, res, new MockFilterChain()));
 
         assertEquals(200, writeRes.getStatus());
-        assertEquals("https://preview-123.vercel.app", writeRes.getHeader("Access-Control-Allow-Origin"));
+        assertEquals(PRODUCTION_ORIGIN, writeRes.getHeader("Access-Control-Allow-Origin"));
+    }
+
+    @Test
+    void vercelWildcardAllowsOnlyNonCredentialedSafeRequests() throws Exception {
+        var response = request("GET", PUBLIC_PREVIEW_ORIGIN, null,
+                "GET", "accept,x-zaylope-request");
+
+        assertEquals(401, response.getStatus());
+        assertEquals(PUBLIC_PREVIEW_ORIGIN, response.getHeader("Access-Control-Allow-Origin"));
+        assertNull(response.getHeader("Access-Control-Allow-Credentials"));
+        verifyNoInteractions(sessions);
+    }
+
+    @Test
+    void vercelWildcardCannotPreflightCredentialedWrites() throws Exception {
+        var response = request("OPTIONS", PUBLIC_PREVIEW_ORIGIN, null,
+                "POST", "content-type,x-zaylope-request");
+
+        assertEquals(403, response.getStatus());
+        assertNull(response.getHeader("Access-Control-Allow-Origin"));
+        assertNull(response.getHeader("Access-Control-Allow-Credentials"));
+        verifyNoInteractions(sessions);
+    }
+
+    @Test
+    void vercelWildcardCannotRequestAdministratorHeaders() throws Exception {
+        var response = request("OPTIONS", PUBLIC_PREVIEW_ORIGIN, null,
+                "GET", "x-admin-token");
+
+        assertEquals(403, response.getStatus());
+        assertNull(response.getHeader("Access-Control-Allow-Origin"));
+        verifyNoInteractions(sessions);
+    }
+
+    @Test
+    void projectScopedVercelDeploymentSupportsCredentialedAuthenticationRequests() throws Exception {
+        var response = request("OPTIONS", PROJECT_DEPLOYMENT_ORIGIN, null,
+                "PATCH", "content-type,x-zaylope-request,x-csrf-token");
+
+        assertEquals(200, response.getStatus());
+        assertEquals(PROJECT_DEPLOYMENT_ORIGIN, response.getHeader("Access-Control-Allow-Origin"));
+        assertEquals("true", response.getHeader("Access-Control-Allow-Credentials"));
+        assertTrue(response.getHeader("Access-Control-Allow-Methods").contains("PATCH"));
+        assertTrue(response.getHeader("Access-Control-Allow-Headers").contains("x-csrf-token"));
+        verifyNoInteractions(sessions);
     }
 
     @Test void wildcardOriginSupportsCredentialedRequests() throws Exception {
-        WebConfiguration wildcardConfig = new WebConfiguration("*");
+        CorsOriginPolicy developmentPolicy = new CorsOriginPolicy(
+                "*", "", PUBLIC_PATTERN, true, true);
+        WebConfiguration wildcardConfig = new WebConfiguration();
         MockHttpServletRequest request = new MockHttpServletRequest("GET", PATH);
         request.setServletPath(PATH);
         request.addHeader("Origin", "https://any-site.example");
         MockHttpServletResponse response = new MockHttpServletResponse();
 
-        wildcardConfig.applicantCorsFilter().getFilter().doFilter(request, response,
+        wildcardConfig.applicantCorsFilter(developmentPolicy).getFilter().doFilter(request, response,
                 (req, res) -> new MockFilterChain());
 
         assertEquals("https://any-site.example", response.getHeader("Access-Control-Allow-Origin"));

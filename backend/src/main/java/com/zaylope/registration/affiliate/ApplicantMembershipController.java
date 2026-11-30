@@ -69,7 +69,7 @@ public class ApplicantMembershipController {
 			MembershipActivationPolicy activationPolicy,
 			RazorpayProperties razorpayProperties,
 			com.zaylope.registration.payment.PaymentOrderRepository paymentOrderRepository,
-			@Value("${app.cors.allowed-origin:http://localhost:5173}") String clientBaseUrl) {
+			@Value("${app.client.base-url:http://localhost:5173}") String clientBaseUrl) {
 		this.membershipRepository = membershipRepository;
 		this.applicantRepository = applicantRepository;
 		this.activationService = activationService;
