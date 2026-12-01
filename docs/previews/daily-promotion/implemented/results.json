@@ -1,0 +1,82 @@
+{
+  "results": [
+    "First daily dashboard visit: delayed display and immediate impression acknowledgement",
+    "All three slides at desktop/tablet/mobile/320px: screenshot captures, bounds and 44px controls",
+    "Native keyboard containment, Escape dismissal and scroll unlock",
+    "Refresh, nested route navigation and return do not reopen on same day",
+    "Logout and repeated login preserve server-owned daily consumption",
+    "Separate device context does not reopen for the same member",
+    "Actual browser process restart preserves fixture server eligibility",
+    "Different member eligible independently; concurrent tabs get only one display",
+    "Concurrent separate device contexts get only one display",
+    "Next Kolkata calendar day is eligible again; Maybe later closes",
+    "API 503 leaves dashboard and navigation usable",
+    "Existing introduction takes priority before daily popup",
+    "Server-provided midnight deadline closes the previous-day popup",
+    "5000ms autoplay, explicit pause, hover/focus pause, reduced-motion manual navigation",
+    "Slide CTA navigates to the existing learning route"
+  ],
+  "heights": [
+    {
+      "width": 1440,
+      "slide": 0,
+      "height": 456.375
+    },
+    {
+      "width": 1440,
+      "slide": 1,
+      "height": 456.375
+    },
+    {
+      "width": 1440,
+      "slide": 2,
+      "height": 456.375
+    },
+    {
+      "width": 768,
+      "slide": 0,
+      "height": 456.375
+    },
+    {
+      "width": 768,
+      "slide": 1,
+      "height": 456.375
+    },
+    {
+      "width": 768,
+      "slide": 2,
+      "height": 456.375
+    },
+    {
+      "width": 390,
+      "slide": 0,
+      "height": 586.1875
+    },
+    {
+      "width": 390,
+      "slide": 1,
+      "height": 586.1875
+    },
+    {
+      "width": 390,
+      "slide": 2,
+      "height": 586.1875
+    },
+    {
+      "width": 320,
+      "slide": 0,
+      "height": 642.21875
+    },
+    {
+      "width": 320,
+      "slide": 1,
+      "height": 642.1875
+    },
+    {
+      "width": 320,
+      "slide": 2,
+      "height": 642.1875
+    }
+  ],
+  "note": "Production bundle with shared in-memory HTTP fixture; no live backend or database. StrictMode is enabled in the source entry point; production React does not replay development effects."
+}

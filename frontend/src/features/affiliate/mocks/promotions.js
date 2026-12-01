@@ -1,0 +1,8 @@
+export const promotions = [
+  { id:'share-shop-earn', title:'Share. Shop. Earn.', description:'Thoughtful finds for your community. Discover the ZayloPe journey.', cta:'Explore Zaylo', to:'store', tone:'forest', alt:'An original shopping catalog and product-sharing composition' },
+  { id:'flash-deals', title:'Zaylo Flash Deals', description:'A fresh edit of sample offers, ready for your next discovery.', cta:'Explore demo deals', to:'flash-deals', tone:'plum', alt:'A lightning motif and layered demonstration product offer cards' },
+  { id:'trending-collections', title:'Discover trending products', description:'Everyday favourites, thoughtfully brought together.', cta:'Browse the collection', to:'store', tone:'sage', alt:'An editorial collection of lifestyle, home and audio product illustrations' },
+  { id:'links-earnings', title:'Your links. Your earnings.', description:'Preview sharing tools and learn how affiliate activity works.', cta:'Create a demo link', to:'converter', tone:'navy', alt:'A demonstration link workflow and sample activity chart' },
+  { id:'member-benefits', title:'Exclusive member benefits', description:'Your lifetime membership. A place to discover, learn and share.', cta:'View membership', to:'account', tone:'mint', alt:'An original ZayloPe lifetime membership card and verified badge' },
+  { id:'discover-collections', title:'Discover Zaylo collections', description:'Make room for little comforts and everyday inspiration.', cta:'Find your favourites', to:'store', tone:'sand', alt:'An original room vignette featuring a lamp, planter and everyday essentials' },
+];

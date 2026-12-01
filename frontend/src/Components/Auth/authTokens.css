@@ -1,0 +1,211 @@
+/* Authentication dimensions and finite interaction timings. Brand colour/font tokens
+   are inherited from registrationTokens.css to keep the four-step flow consistent. */
+.zp-auth-login {
+  --zp-card-max-compact: 520px;
+  --zp-auth-inner: 440px;
+  --zp-auth-padding: 40px;
+  --zp-input-height: 50px;
+  --zp-button-height: 50px;
+  --zp-dur-card: 300ms;
+  --zp-dur-focus: 150ms;
+  --zp-auth-error-time: 200ms;
+  --zp-auth-screen-time: 250ms;
+  --zp-auth-success-time: 450ms;
+}
+.zp-auth-login .zp-auth-card { max-width:460px; padding:24px 26px; border-radius:24px; }
+.zp-auth-login .zp-auth-card-body { max-width:var(--zp-auth-inner); margin-inline:auto; }
+.zp-auth-login .zp-auth-card-heading { margin-bottom:16px; }
+.zp-auth-login .zp-auth-card-title { font-size:26px; }
+.zp-auth-login .zp-auth-card-subtitle { font-size:14.5px; margin-top:4px; }
+.zp-auth-login .zp-back-home { padding:0; border:0; background:none; backdrop-filter:none; border-radius:6px; }
+.zp-auth-login .zp-auth-main { padding:8px 20px 12px; }
+.zp-auth-login .zp-auth-topbar {
+  min-height:44px;
+  padding-top:max(10px, env(safe-area-inset-top));
+  padding-bottom:2px;
+}
+.zp-auth-login .zp-auth-divider { margin:10px 0; }
+.zp-auth-login .zp-login-actions { margin-top:4px; }
+.zp-auth-login .zp-primary-button,
+.zp-auth-login .zp-secondary-button { min-height:48px; height:48px; }
+.zp-auth-login .zp-login-switch-prompt { margin:8px 0 0; }
+.zp-auth-login .zp-login-text-btn { display:block; margin:0 auto; min-height:44px; font-size:14px; }
+.zp-auth-login .zp-auth-footer { margin-top:10px; gap:0; }
+.zp-auth-login .zp-auth-support-links { gap:4px; }
+.zp-auth-login .zp-auth-bg-glow, .zp-auth-login .zp-curve-group { animation-duration:2500ms; }
+.zp-auth-login .zp-form-field.has-error .zp-input-wrapper { background:var(--zp-error-bg); border-color:var(--zp-error); }
+.zp-auth-login .zp-field-error { margin-top:2px; animation-duration:var(--zp-auth-error-time); }
+.zp-auth-login .zp-auth-card-body > div { animation:zp-auth-screen 250ms ease-out both; }
+@keyframes zp-auth-screen { from {opacity:0;transform:translateY(4px)} to {opacity:1;transform:none} }
+@media(max-width:540px) {
+ .zp-auth-login { --zp-auth-padding:24px; }
+ .zp-auth-login .zp-auth-main { padding:12px 16px 16px; }
+ .zp-auth-login .zp-auth-card { padding:24px var(--zp-auth-padding); }
+}
+@media(prefers-reduced-motion:reduce) {
+ .zp-auth-login *, .zp-auth-login *::before, .zp-auth-login *::after { animation:none !important; transition:none !important; }
+}
+.zp-auth-login { --zp-form-google-max:440px; }
+.zp-auth-login .zp-form-column { gap:0; }
+.zp-auth-login .zp-google-btn-wrapper { min-height:48px; display:flex; align-items:center; justify-content:center; }
+.zp-auth-login .zp-google-btn-container { width:100%; }
+@media (min-width:541px) and (max-height:800px) {
+ .zp-auth-login .zp-auth-main { padding-block:6px; }
+ .zp-auth-login .zp-auth-topbar { padding-top:max(8px, env(safe-area-inset-top)); }
+ .zp-auth-login .zp-auth-card-heading { margin-bottom:14px; }
+ .zp-auth-login .zp-auth-card-logo { margin-bottom:10px; }
+ .zp-auth-login .zp-auth-footer { margin-top:6px; }
+}
+
+/* Responsive shared auth input & placeholder rules */
+.zp-form-field {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.zp-input-wrapper {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding-inline: 12px;
+  box-sizing: border-box;
+}
+
+.zp-input-wrapper input,
+.zp-input {
+  width: 100%;
+  min-width: 0;
+  font-size: 16px;
+  box-sizing: border-box;
+}
+
+.zp-input-wrapper input::placeholder,
+.zp-input::placeholder {
+  font-size: 14px;
+}
+
+.zp-field-error {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  white-space: normal;
+}
+
+/* Compact OTP Verification Screen */
+.zp-otp-verify-form {
+  align-items: center;
+  text-align: center;
+  gap: 14px;
+}
+
+.zp-otp-shield-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #e6f4ef;
+  color: #007c59;
+  margin-bottom: 2px;
+}
+
+.zp-otp-verify-form .zp-otp-grid,
+.zp-otp-verify-form .zp-otp-inputs {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 48px));
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.zp-otp-verify-form .zp-otp-grid input,
+.zp-otp-verify-form .zp-otp-inputs input {
+  width: 100%;
+  height: 54px;
+  min-width: 0;
+  text-align: center;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.zp-otp-resend-row,
+.zp-otp-help-row {
+  margin: 4px 0 0;
+  font-size: 13.5px;
+  color: var(--zp-muted, #52635d);
+  text-align: center;
+}
+
+.zp-otp-resend-wait {
+  font-weight: 600;
+  color: #083d31;
+}
+
+.zp-otp-resend-link {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: #007c59;
+  font-weight: 700;
+  font-size: 13.5px;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+@media (max-width: 480px) {
+  .zp-otp-verify-form .zp-otp-grid,
+  .zp-otp-verify-form .zp-otp-inputs {
+    gap: 6px;
+  }
+}
+
+/* Shared "Back to home" navigation link */
+.zp-back-home {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--zp-forest, #083d31);
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 200ms ease-out, border-color 200ms ease-out, color 200ms ease-out, transform 120ms ease-out;
+}
+
+.zp-back-home svg {
+  transition: transform 200ms ease-out;
+}
+
+.zp-back-home:hover {
+  background: #eaf7f1;
+  border-color: rgba(0, 124, 89, 0.25);
+  color: #007c59;
+}
+
+.zp-back-home:hover svg {
+  transform: translateX(-4px);
+}
+
+.zp-back-home:active {
+  transform: scale(0.98);
+}
+
+.zp-back-home:focus-visible {
+  outline: var(--zp-focus-outline, 2px solid #007c59);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zp-back-home,
+  .zp-back-home svg {
+    transition: none;
+  }
+  .zp-back-home:hover svg,
+  .zp-back-home:active {
+    transform: none;
+  }
+}

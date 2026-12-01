@@ -1,0 +1,343 @@
+@import '../../Components/Auth/authTokens.css';
+/* ==========================================================================
+   ZayloPe Login Page Specific Styling
+   Harmonized with single-column expanded AuthLayout components
+   ========================================================================== */
+
+@import '../../Components/Auth/AuthLayout.css';
+
+.zp-login-actions {
+  margin-top: 20px;
+}
+
+.zp-login-actions .zp-primary-button {
+  width: 100%;
+}
+
+.zp-login-switch-prompt {
+  margin: 18px 0 0;
+  text-align: center;
+  font-size: 14px;
+  color: var(--zp-muted);
+}
+
+.zp-login-switch-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 4px;
+  color: var(--zp-accent-text);
+  font-weight: 700;
+  text-decoration: none;
+  border-radius: 6px;
+}
+
+.zp-login-switch-link:hover {
+  color: var(--zp-forest);
+  text-decoration: underline;
+}
+
+.zp-login-switch-link:focus-visible {
+  outline: var(--zp-focus-outline);
+  outline-offset: 2px;
+}
+
+.zp-linking-confirm-box {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.zp-linking-info {
+  background: var(--zp-surface-subtle);
+  border: 1px solid var(--zp-border);
+  border-radius: var(--zp-control-radius);
+  padding: 14px 16px;
+}
+
+.zp-linking-desc {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--zp-ink);
+  text-align: left;
+}
+
+.zp-linking-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.zp-linking-actions .zp-primary-button,
+.zp-linking-actions .zp-secondary-button {
+  width: 100%;
+}
+
+.zp-login-otp-wrap {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.zp-otp-timer-note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--zp-muted);
+}
+
+.zp-otp-expired-note {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--zp-error);
+}
+
+.zp-login-text-btn {
+  margin-top: 4px;
+  min-height: 44px;
+  padding: 8px;
+  border: none;
+  background: transparent;
+  color: var(--zp-accent-text);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  border-radius: var(--zp-radius-sm);
+}
+
+.zp-auth-login .zp-otp-resend-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 2px;
+}
+
+.zp-auth-credential.zp-auth-login .zp-otp-verify-form > .zp-linking-actions {
+  align-self: stretch;
+  width: 100%;
+}
+
+.zp-login-text-btn:hover:not(:disabled) {
+  color: var(--zp-forest);
+  text-decoration: underline;
+}
+
+.zp-login-text-btn:focus-visible {
+  outline: var(--zp-focus-outline);
+  outline-offset: 2px;
+}
+
+.zp-login-create-account {
+  margin: 2px 0 0;
+  color: var(--zp-muted);
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.zp-login-request-error,
+.zp-login-request-note {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.zp-login-request-error { color: var(--zp-error); }
+.zp-login-request-note { color: var(--zp-muted); }
+
+
+
+.zp-auth-login .zp-login-otp-notice { margin:0; color:var(--zp-muted); font-size:14px; line-height:1.5; }
+.zp-welcome-check-ring.is-animated { animation-duration:450ms; }
+.zp-login-password-toggle { width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--zp-forest); pointer-events: auto; cursor: pointer; }
+.zp-login-password-toggle:focus-visible, .zp-login-back-btn:focus-visible, .zp-login-subtle-link:focus-visible { outline: 3px solid var(--zp-emerald); outline-offset: 2px; }
+#login-password { padding-right: 12px; }
+.zp-auth-login .zp-input-suffix { right: 0; }
+.zp-auth-credential.zp-auth-login .zp-form-column { gap: 12px; }
+.zp-auth-credential.zp-auth-login form:not(.zp-otp-verify-form) { display: grid; gap: 12px; }
+.zp-auth-credential.zp-auth-login .zp-login-actions { display: grid; gap: 10px; margin: 2px 0 0; }
+.zp-auth-credential.zp-auth-login .zp-login-switch-prompt { margin: 0; }
+.zp-auth-credential.zp-auth-login .zp-auth-divider { margin: 8px 0; }
+.zp-auth-credential.zp-auth-login .zp-google-btn-container:empty { min-height: 0; }
+.zp-login-back-btn { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; min-height: 44px; padding: 0 4px; margin: -6px 0 -4px; border: 0; border-radius: 8px; background: transparent; color: var(--zp-accent-text); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.zp-login-back-btn:hover:not(:disabled) { color: var(--zp-forest); text-decoration: underline; }
+.zp-login-failure-box { display: grid; gap: 6px; }
+.zp-login-failure-actions { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; }
+.zp-login-failure-actions .zp-login-switch-link { border: 0; background: transparent; font: inherit; font-size: 13.5px; cursor: pointer; }
+.zp-login-footer-links { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 6px; margin-top: 2px; }
+.zp-login-footer-links .zp-login-switch-prompt { display: flex; align-items: center; gap: 2px; font-size: 13px; white-space: nowrap; }
+.zp-login-subtle-link { min-height: 44px; padding: 0 8px; border: 0; border-radius: 6px; background: transparent; color: var(--zp-muted); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.zp-login-subtle-link:hover:not(:disabled) { color: var(--zp-forest); }
+
+.zp-auth-login .zp-auth-card-credential-wrap {
+  width: min(100%, 460px);
+  max-width: 460px;
+}
+
+.zp-auth-login .zp-auth-card-credential {
+  max-width: 460px;
+  padding: 24px;
+}
+
+.zp-auth-credential.zp-auth-login .zp-auth-card-body {
+  max-width: 100%;
+}
+
+.zp-auth-credential.zp-auth-login .zp-form-column {
+  gap: 14px;
+}
+
+.zp-auth-credential.zp-auth-login form.zp-login-form {
+  gap: 12px;
+}
+
+.zp-auth-credential.zp-auth-login .zp-login-actions {
+  gap: 8px;
+  margin: 0;
+}
+
+.zp-login-method-switcher {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  width: 100%;
+  min-height: 44px;
+  padding: 4px;
+  border: 1px solid var(--zp-border);
+  border-radius: 12px;
+  background: var(--zp-surface-subtle);
+}
+
+.zp-login-method-tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--zp-muted);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
+}
+
+.zp-login-method-tab.is-active {
+  border-color: var(--zp-border);
+  background: var(--zp-surface, #fff);
+  color: var(--zp-forest);
+  box-shadow: 0 1px 3px rgb(18 53 43 / 10%);
+}
+
+.zp-login-method-tab:focus-visible {
+  outline: var(--zp-focus-outline);
+  outline-offset: 2px;
+}
+
+.zp-login-method-tab:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.zp-login-forgot-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 2px;
+  border-radius: 6px;
+  color: var(--zp-accent-text);
+  font-size: 13px;
+  font-weight: 650;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.zp-login-forgot-link:hover {
+  color: var(--zp-forest);
+  text-decoration: underline;
+}
+
+.zp-login-forgot-link:focus-visible {
+  outline: var(--zp-focus-outline);
+  outline-offset: 2px;
+}
+
+.zp-login-otp-heading-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin: 0 auto 8px;
+  border: 1px solid var(--zp-valid-border);
+  border-radius: 50%;
+  background: var(--zp-valid-bg);
+  color: var(--zp-forest);
+}
+
+.zp-auth-credential.zp-auth-login .zp-field-helper {
+  max-width: 38ch;
+  color: var(--zp-text-secondary);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.zp-auth-credential.zp-auth-login .zp-login-failure-box {
+  gap: 2px;
+}
+
+.zp-auth-credential.zp-auth-login .zp-login-failure-actions {
+  margin-top: -2px;
+}
+
+.zp-auth-credential.zp-auth-login .zp-login-footer-links {
+  gap: 0 6px;
+}
+
+.zp-auth-credential.zp-auth-login .zp-login-subtle-link {
+  min-height: 44px;
+}
+
+@media (min-width: 541px) and (max-height: 800px) {
+  .zp-auth-login .zp-auth-topbar { padding-top: max(4px, env(safe-area-inset-top)); padding-bottom: 0; }
+  .zp-auth-login .zp-auth-main { padding-block: 4px 6px; }
+  .zp-auth-login .zp-auth-card { padding-block: 16px; }
+  .zp-auth-login .zp-auth-card-heading { margin-bottom: 10px; }
+  .zp-auth-login .zp-auth-card-logo { margin-bottom: 8px; }
+  .zp-auth-login .zp-auth-footer { margin-top: 0; }
+  .zp-auth-login .zp-auth-divider { margin: 4px 0; }
+}
+
+@media (min-width: 601px) and (max-width: 768px) {
+  .zp-auth-login .zp-auth-main {
+    justify-content: center;
+    padding-block: 10px 14px;
+  }
+}
+
+@media (max-width: 540px) {
+  .zp-auth-login .zp-auth-card-credential {
+    padding: 20px;
+  }
+
+  .zp-auth-credential.zp-auth-login .zp-auth-topbar {
+    padding-inline: 16px;
+  }
+
+  .zp-auth-credential.zp-auth-login .zp-login-footer-links {
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .zp-login-footer-links .zp-login-switch-prompt {
+    white-space: normal;
+  }
+}

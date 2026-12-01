@@ -1,0 +1,62 @@
+/* Explicit centering restores the native dialog rule overridden by the global margin reset. */
+.af-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  max-width: calc(100vw - 28px);
+}
+.af-dialog::backdrop { position: fixed; inset: 0; }
+.af-dialog .af-close { width: 44px; height: 44px; min-height: 44px; z-index: 2; }
+.af-dialog.af-onboarding {
+  width: min(580px, calc(100vw - 32px));
+  max-width: 580px;
+  height: 590px;
+  max-height: calc(100dvh - 32px);
+  padding: 28px;
+  border-radius: 20px;
+  overflow: hidden;
+  color: var(--zp-ink);
+  animation: af-intro-open 250ms ease-out;
+}
+.af-onboarding[open] { display: flex; flex-direction: column; }
+.af-onboarding .af-close { top: 13px; right: 13px; border-radius: 50%; background: #fff; }
+.af-intro-scroll { min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.af-intro-brand { display: flex; gap: 7px; align-items: center; height: 28px; padding-right: 30px; font: 800 18px/1 var(--zp-font-heading); color: var(--zp-forest); }
+.af-intro-brand>span:first-child { display: grid; place-items: center; width: 25px; height: 25px; border-radius: 7px; background: var(--zp-emerald); color: white; font-size: 20px; }
+.af-intro-brand .af-intro-label { margin-left: auto; font: 600 9px/1.3 var(--zp-font-body); letter-spacing: 1.3px; color: #52665c; }
+.af-intro-slide { animation: af-intro-step 200ms ease-out; }
+.af-intro-illustration { margin: 18px 0 16px; height: 190px; border-radius: 16px; overflow: hidden; background: #f1f6ed; }
+.af-intro-illustration img { width: 100%; height: 100%; display: block; object-fit: contain; }
+.af-intro-copy { text-align: center; }
+.af-onboarding .af-intro-step { color: var(--zp-accent-text); font-size: 11px; font-weight: 600; line-height: 20px; margin: 0 0 7px; }
+.af-dialog.af-onboarding h2 { max-width: none; margin: 0; font: 800 27px/1.2 var(--zp-font-heading); letter-spacing: -.7px; }
+.af-intro-description { max-width: 450px; min-height: 48px; margin: 12px auto 0; font-size: 14px; line-height: 24px; color: #52665c; }
+.af-intro-preview { margin: 16px 0 0; padding: 10px 14px; border: 1px solid #e2e9df; border-radius: 9px; background: #f7faf4; color: #52665c; text-align: center; font-size: 11px; line-height: 18px; }
+.af-intro-footer { flex-shrink: 0; margin-top: auto; padding-top: 15px; background: white; }
+.af-intro-progress { display: flex; align-items: center; justify-content: center; gap: 8px; height: 14px; margin: 0 0 16px; padding: 0; list-style: none; }
+.af-intro-progress li { display: flex; position: relative; }
+.af-intro-dot { width: 7px; height: 7px; border-radius: 10px; background: #c9d9cd; transition: width 200ms, background 200ms; }
+.af-intro-progress [aria-current="step"] .af-intro-dot { width: 25px; background: var(--zp-emerald); }
+.af-intro-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.af-dialog.af-onboarding .af-intro-actions button { display: flex; justify-content: center; align-items: center; gap: 8px; min-height: 48px; padding: 10px 12px; font-size: 14px; font-weight: 600; }
+.af-dialog.af-onboarding :focus-visible { outline: 3px solid var(--zp-emerald); outline-offset: 3px; }
+@keyframes af-intro-open { from { opacity: 0; transform: translateY(6px) scale(.985); } to { opacity: 1; transform: none; } }
+@keyframes af-intro-step { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@media(max-width:600px) {
+  .af-dialog.af-onboarding { padding: 20px; width: calc(100vw - 24px); max-height: calc(100dvh - 24px); height: 580px; }
+  .af-intro-brand .af-intro-label { font-size: 8px; letter-spacing: .7px; max-width: 85px; }
+  .af-intro-illustration { height: 170px; margin-top: 18px; margin-bottom: 14px; }
+  .af-dialog.af-onboarding h2 { font-size: 24px; line-height: 1.2; min-height: 58px; display: grid; place-items: center; }
+  .af-intro-description { font-size: 13px; line-height: 21px; min-height: 63px; margin-top: 8px; }
+  .af-intro-preview { padding: 8px 9px; margin-top: 12px; font-size: 10px; line-height: 17px; }
+  .af-intro-footer { padding-top: 12px; }
+  .af-intro-progress { margin-bottom: 13px; }
+  .af-dialog.af-onboarding .af-intro-actions button { font-size: 12px; min-height: 46px; gap: 5px; padding: 9px 5px; }
+}
+@media(max-height:650px) {
+  .af-intro-illustration { height: 140px; margin: 12px 0 10px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .af-dialog.af-onboarding, .af-intro-slide { animation: none; }
+  .af-intro-dot { transition: none; }
+}

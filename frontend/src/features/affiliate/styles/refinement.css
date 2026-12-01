@@ -1,0 +1,1218 @@
+/* Affiliate layout refinements: dimensions are scoped to the member workspace. */
+.af-app {
+  --af-header-height: 64px;
+  --af-sidebar-width: 250px;
+  --af-rail-gap: 16px;
+  --af-card-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+.af-dashboard-body {
+  display: grid;
+  grid-template-columns: 276px minmax(0, 1fr);
+  align-items: start;
+  min-height: calc(100dvh - var(--af-header-height));
+  min-width: 0;
+}
+.af-header { flex-shrink: 0; height: var(--af-header-height); gap: 14px; padding: 0 24px; }
+.af-header .brand { width: 238px; font-size: 25px; }
+.af-search { height: 44px; border-radius: 12px; padding: 0 13px; }
+.af-search input { padding: 10px 0; }
+.af-header-action>button { min-height: 40px; height: 40px; border-radius: 10px; padding: 8px 12px; gap: 8px; }
+.af-header .af-quick { min-height: 40px; padding: 8px 12px; border-radius: 10px; }
+.af-sidebar { position: sticky; top: calc(var(--af-header-height) + 20px); left: auto; bottom: auto; height: calc(100dvh - var(--af-header-height) - 40px); max-height: calc(100dvh - var(--af-header-height) - 40px); margin: 20px 10px 0 16px; align-self: start; width: var(--af-sidebar-width); padding: 12px; border-radius: 14px; box-shadow: none; scrollbar-width: thin; scrollbar-color: #b7c9bc transparent; }
+.af-sidebar::-webkit-scrollbar { width: 5px; }
+.af-sidebar::-webkit-scrollbar-thumb { border-radius: 5px; background: #b7c9bc; }
+.af-welcome { min-height: 145px; padding: 12px 8px; gap: 4px; margin-bottom: 12px; border: 0; border-radius: 10px; }
+.af-welcome .af-avatar { width: 52px; height: 52px; font-size: 22px; border-width: 3px; box-shadow: none; }
+.af-welcome>span { margin-top: 0; font-size: 11px; }
+.af-welcome strong { line-height: 20px; }
+.af-welcome small { font-size: 10px; }
+.af-sidebar nav { gap: 2px; }
+.af-sidebar nav a { min-height: 44px; padding: 10px 12px; border-radius: 9px; gap: 12px; }
+.af-sidebar nav a.active { box-shadow: none; }
+.af-sidebar-note { margin-top: 14px; padding: 12px; }
+.af-main { grid-column: 2; min-width: 0; margin: 0; padding: 18px 20px 0; }
+.af-page-content { min-width: 0; }
+.af-page-content>:last-child { margin-bottom: 0; }
+.af-demo-note { margin-bottom: 12px; font-size: 11px; }
+.af-section { margin: 24px 0; }
+.af-section-heading { margin-bottom: 12px; }
+.af-page-content h2 { font-size: 21px; }
+.af-view { padding: 8px 12px; font-size: 11px; border-radius: 10px; }
+.af-track { gap: var(--af-rail-gap); padding-bottom: 8px; }
+.af-tutorial { width: calc(25% - 12px); min-height: 145px!important; border-radius: 10px!important; }
+.af-tutorial-art { height: 65px; }
+.af-tutorial-art>span:first-child { font-size: 43px; }
+.af-tutorial>strong { font-size: 14px; padding: 5px 14px; }
+.af-tutorial>small { padding: 0 14px 12px; }
+.af-product { width: calc(33.333% - 11px); border-radius: var(--af-card-radius); box-shadow: 0 3px 10px #193c2607; }
+.af-product-image img { height: 180px; }
+.af-product-body { padding: 14px; }
+.af-product h3 { margin-bottom: 10px; min-height: 39px; }
+.af-product-price { gap: 7px; margin-bottom: 12px; }
+.af-product-price strong { font-size: 19px; }
+.af-share-row>button,.af-product .af-copy { min-height: 44px; }
+.af-alert { padding: 20px; gap: 18px; margin: 24px 0; border-radius: var(--af-card-radius); }
+.af-alert-art { width: 70px; height: 70px; }
+.af-calendar { padding: 24px; margin: 24px 0; border-radius: var(--af-card-radius); }
+.af-flash { padding: 20px; border-radius: var(--af-card-radius); }
+.af-product-grid { gap: 16px; }
+.af-promotion-carousel { position: relative; min-width: 0; margin: 0 0 18px; }
+.af-promotion-viewport { overflow: hidden; width: 100%; touch-action: pan-y; border-radius: var(--af-card-radius); }
+.af-promotion-track { display: flex; gap: 16px; will-change: transform; }
+.af-campaign { flex: none; position: relative; min-width: 0; height: 246px; border-radius: var(--af-card-radius); overflow: hidden; user-select: none; }
+.af-campaign-copy { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: flex-start; width: 70%; height: 100%; padding: 22px; }
+.af-campaign-copy small { font-size: 8px; letter-spacing: 1.3px; line-height: 1.4; font-weight: 700; }
+.af-page-content .af-campaign h2 { font-size: clamp(23px, 2.25vw, 32px); line-height: 1.1; font-weight: 800; margin: 15px 0 10px; letter-spacing: -.8px; }
+.af-campaign-copy p { max-width: 80%; font-size: 12px; line-height: 1.55; margin: 0 0 12px; }
+.af-campaign-copy a { display: inline-flex; align-items: center; justify-content: center; gap: 7px; margin-top: auto; min-height: 40px; background: white; color: #083d31; border-radius: 8px; padding: 9px 12px; font-size: 11px; font-weight: 700; }
+.af-campaign>img { position: absolute; right: -23%; bottom: 0; width: 96%; height: 100%; object-fit: contain; pointer-events: none; }
+.af-campaign-forest { background: #0c4f3b; color: #fff; }
+.af-campaign-plum { background: #492946; color: #fff; }
+.af-campaign-sage { background: #e2ecda; color: #213d2c; }
+.af-campaign-navy { background: #213951; color: #fff; }
+.af-campaign-mint { background: #e7f2df; color: #083d31; }
+.af-campaign-sand { background: #f6e4cf; color: #563e29; }
+.af-promotion-controls { display: flex; align-items: center; gap: 4px; margin-top: 5px; height: 44px; }
+.af-promotion-controls>button { width: 44px; height: 44px; min-height: 44px; display: grid; place-items: center; padding: 0; border: 0; background: transparent; border-radius: 10px; }
+.af-promotion-controls>button:hover { background: #edf5ed; }
+.af-promotion-dots { display: flex; justify-content: center; align-items: center; flex: 1; gap: 1px; }
+.af-promotion-dots button { position: relative; display: grid; place-items: center; width: 26px; min-height: 44px; height: 44px; border: 0; padding: 0; background: transparent; }
+.af-promotion-dots button::after { content: ''; width: 6px; height: 6px; border-radius: 7px; background: #bcccbe; transition: width 180ms, background 180ms; }
+.af-promotion-dots button[aria-current]::after { width: 22px; background: #008f63; }
+/* The public footer is unchanged. Only its enclosing content width adapts. */
+.af-shared-footer { container: affiliate-footer / inline-size; margin-top: 40px; width: 100%; min-width: 0; flex-shrink: 0; }
+.af-shared-footer .zaylope-footer { position: static; width: 100%; }
+@container affiliate-footer (max-width:1050px) {
+  .af-shared-footer .footer-container { grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 28px 36px; }
+  .af-shared-footer .footer-inner { padding-top: 36px; }
+}
+@container affiliate-footer (max-width:560px) {
+  .af-shared-footer .footer-container { grid-template-columns: minmax(0,1fr); gap: 24px; }
+  .af-shared-footer .footer-inner { padding-top: 28px; }
+  .af-shared-footer .footer-brand p { max-width: none; }
+  .af-shared-footer .footer-bottom { align-items: flex-start; }
+  .af-shared-footer .footer-bottom>span { max-width: calc(100% - 60px); }
+}
+@media(min-width:1650px) { .af-product { width: calc(25% - 12px); } }
+@media(max-width:1180px) {
+  .af-header { gap: 10px; padding: 0 18px; }
+  .af-header .brand { width: 242px; font-size: 24px; }
+  .af-header .af-quick { display: none; }
+  .af-campaign-copy { padding: 19px; width: 74%; }
+  .af-page-content .af-campaign h2 { font-size: 25px; }
+  .af-campaign-copy p { font-size: 11px; }
+  .af-product { width: calc(50% - 8px); }
+}
+@media(max-width:1023px) {
+  .af-dashboard-body { grid-template-columns: minmax(0,1fr); }
+  .af-sidebar { display: none; }
+  .af-main { grid-column: 1; padding: 18px 20px 0; }
+  .af-menu-toggle { display: grid!important; place-items: center; padding: 7px!important; border: 0!important; }
+  .af-header .brand { width: auto; margin-right: 8px; }
+  .af-search { max-width: none; }
+  .af-header-action>button span { display: none; }
+  .af-tutorial { width: calc(33.333% - 11px); min-width: 205px; }
+}
+@media(max-width:600px) {
+  .af-app { --af-header-height: 113px; }
+  .af-header { padding: 4px 12px; gap: 4px 6px; }
+  .af-header .brand { font-size: 20px; margin: 0 auto 0 0; gap: 5px; }
+  .af-header .brand-mark { width: 25px; height: 25px; }
+  .af-header .af-search { height: 44px; border-radius: 10px; }
+  .af-header-action>button { width: 44px; height: 44px; min-height: 44px; padding: 4px; border-radius: 9px; }
+  .af-demo-note { font-size: 10px; line-height: 1.6; margin-bottom: 10px; }
+  .af-promotion-carousel { margin-bottom: 10px; }
+  .af-campaign { height: 232px; }
+  .af-campaign-copy { padding: 17px; width: 77%; }
+  .af-campaign-copy small { font-size: 7px; letter-spacing: .8px; }
+  .af-page-content .af-campaign h2 { font-size: 23px; line-height: 1.1; margin: 12px 0 8px; }
+  .af-campaign-copy p { max-width: 80%; font-size: 11px; line-height: 1.5; }
+  .af-campaign-copy a { min-height: 40px; font-size: 10px; padding: 8px 10px; }
+  .af-campaign>img { right: -28%; width: 110%; opacity: .9; }
+  .af-promotion-controls { margin-top: 1px; }
+  .af-promotion-dots button { width: 23px; }
+  .af-section { margin: 18px 0; }
+  .af-page-content h2 { font-size: 19px; }
+  .af-view { padding: 8px 10px; font-size: 10px; }
+  .af-tutorial { width: 72%; min-height: 142px!important; }
+  .af-product { width: 85%; }
+  .af-product-grid { grid-template-columns: minmax(0,1fr); gap: 14px; }
+  .af-product-image img { height: 180px; }
+  .af-alert { gap: 12px; padding: 17px; }
+  .af-calendar { padding: 18px 12px; }
+  .af-bottom { display: grid!important; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 0; min-height: 64px; padding: 4px 2px max(6px,env(safe-area-inset-bottom)); }
+  .af-bottom a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; min-height: 44px; padding: 2px 0; }
+  .af-bottom a svg { flex: none; width: 20px; height: 20px; }
+  .af-bottom a span { font-size: clamp(10px,2.75vw,11px); line-height: 1.15; white-space: nowrap; }
+  .af-shared-footer { margin-top: 32px; padding-bottom: 16px; }
+}
+@media(min-width:480px) and (max-width:600px) {
+  .af-product-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .af-product-grid .af-product-image img { height: 150px; }
+  .af-product-grid .af-share-row { flex-wrap: wrap; }
+  .af-product-grid .af-share-row button { min-width: 100%; }
+}
+@media(prefers-reduced-motion:reduce) { .af-promotion-track,.af-promotion-dots button::after { transition: none!important; } }
+:is(.af-main,.af-shared-footer) :where(a,button,input,select,summary){scroll-margin-top:calc(var(--af-header-height) + 16px)}@media(max-width:600px){:is(.af-main,.af-shared-footer) :where(a,button,input,select,summary){scroll-margin-top:124px}}
+
+/* ==========================================================================
+   Promotional Banner Carousel (20:11 image-based, 2 full + partial 3rd)
+   ========================================================================== */
+.af-promotion-carousel {
+  width: 100%;
+  margin-bottom: 20px;
+}
+
+.af-promotion-viewport {
+  width: 100%;
+  overflow: hidden;
+  border-radius: 12px;
+  touch-action: pan-y;
+}
+
+.af-promotion-track {
+  display: flex;
+  gap: 14px;
+  will-change: transform;
+}
+
+.af-promotion-track .af-campaign {
+  flex: 0 0 auto;
+  aspect-ratio: 20 / 11;
+  border-radius: 12px;
+  overflow: hidden;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  box-shadow: none;
+  background: #083d31;
+}
+
+.af-campaign-link {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.af-campaign-link:focus-visible {
+  outline: 2px solid var(--af-green, #083d31);
+  outline-offset: -2px;
+}
+
+.af-promotion-track .af-campaign img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  user-select: none;
+}
+
+.af-promotion-carousel .af-dots button[aria-current="true"] {
+  width: 22px;
+  border-radius: 999px;
+}
+
+/* ==========================================================================
+   YouTube Tutorial Carousel (1.9:1 thumbnails, 3 full + partial 4th)
+   ========================================================================== */
+.af-tutorial-carousel-section {
+  width: 100%;
+  margin-bottom: 24px;
+}
+
+.af-tutorial-carousel-header {
+  display: flex;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.af-tutorial-carousel-header h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--af-ink, #083d31);
+}
+
+.af-tutorial-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.af-tutorial-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 1px solid rgba(8, 61, 49, 0.16);
+  background: #ffffff;
+  color: #083d31;
+  cursor: pointer;
+}
+
+.af-tutorial-nav-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.af-tutorial-track {
+  display: flex;
+  gap: 14px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  padding-bottom: 4px;
+}
+
+.af-tutorial-track::-webkit-scrollbar {
+  display: none;
+}
+
+.af-yt-card {
+  flex: 0 0 29%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  scroll-snap-align: start;
+}
+
+.af-yt-card:focus-visible {
+  outline: 2px solid #083d31;
+  outline-offset: 3px;
+  border-radius: 10px;
+}
+
+.af-yt-thumb-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1.9 / 1;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #0d2b24;
+}
+
+.af-yt-thumb-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.af-yt-play-badge {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 34px;
+  border-radius: 10px;
+  background: rgba(255, 0, 0, 0.9);
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+  transition: transform 150ms ease, background-color 150ms ease;
+}
+
+.af-yt-card:hover .af-yt-play-badge {
+  background: #ff0000;
+  transform: translate(-50%, -50%) scale(1.06);
+}
+
+.af-yt-title {
+  display: block;
+  width: 100%;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #11241f;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 959px) {
+  .af-yt-card {
+    flex: 0 0 44%;
+  }
+}
+
+@media (max-width: 619px) {
+  .af-yt-card {
+    flex: 0 0 78%;
+  }
+}
+
+/* YouTube Tutorial Modal */
+.af-yt-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(8, 22, 18, 0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.af-yt-modal {
+  width: 100%;
+  max-width: 760px;
+  background: #ffffff;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.3);
+}
+
+.af-yt-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  border-bottom: 1px solid rgba(8, 61, 49, 0.12);
+}
+
+.af-yt-modal-header h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: #083d31;
+}
+
+.af-yt-modal-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  border: 0;
+  background: transparent;
+  color: #083d31;
+  cursor: pointer;
+}
+
+.af-yt-modal-close:hover {
+  background: rgba(8, 61, 49, 0.08);
+}
+
+.af-yt-player-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #000000;
+}
+
+.af-yt-player-wrap iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.af-yt-coming-soon {
+  padding: 28px 24px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.af-yt-coming-soon-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: #ecfdf5;
+  color: #083d31;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.af-yt-coming-soon p {
+  margin: 0;
+  max-width: 460px;
+  font-size: 14px;
+  color: #4b5563;
+  line-height: 1.5;
+}
+
+.af-yt-coming-soon small {
+  color: #6b7280;
+  font-size: 12.5px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .af-yt-play-badge {
+    transition: none;
+  }
+}
+
+/* ==========================================================================
+   Dashboard Layout, Sidebar, Header & Carousel Refinements
+   ========================================================================== */
+@media (min-width: 951px) {
+  .af-dashboard-body {
+    display: grid;
+    grid-template-columns: 280px minmax(0, 1fr);
+    gap: 32px;
+    padding: 0 28px 20px;
+    align-items: start;
+  }
+
+  .af-sidebar {
+    width: 280px;
+    margin-top: 20px;
+    border-radius: 20px;
+    background: #ffffff;
+    border: 1px solid var(--af-border, #e3e9e5);
+    box-shadow: 0 8px 24px rgba(8, 61, 49, 0.05);
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .af-sidebar::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.af-main {
+  min-width: 0;
+  padding-top: 2px;
+}
+
+.af-page-content {
+  padding-top: 0;
+}
+
+.af-sidebar .af-avatar {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  font-size: 28px;
+}
+
+.af-sidebar .af-profile h2,
+.af-sidebar .af-profile-name {
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.af-sidebar nav a,
+.af-sidebar .af-nav-link {
+  min-height: 54px;
+  font-size: 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.af-sidebar nav a svg,
+.af-sidebar .af-nav-link svg {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+}
+
+.af-sidebar nav a.active,
+.af-sidebar nav a[aria-current="page"] {
+  background: var(--af-green, #007c59);
+  color: #ffffff;
+  box-shadow: 0 6px 16px rgba(0, 124, 89, 0.22);
+}
+
+.af-header .af-search {
+  max-width: 340px;
+  border-radius: 999px;
+  height: 40px;
+}
+
+.af-header .af-pill-btn,
+.af-header .af-primary {
+  border-radius: 999px;
+  height: 40px;
+}
+
+/* Compact Promotional & Tutorial Carousel Refinements */
+.af-promotion-carousel {
+  margin-bottom: 16px;
+}
+
+.af-promotion-carousel .af-dots button[aria-current="true"] {
+  background: var(--af-green, #007c59);
+}
+
+.af-tutorial-carousel-section {
+  margin-bottom: 20px;
+}
+
+.af-tutorial-carousel-header h2 {
+  font-size: 17px;
+}
+
+.af-yt-play-badge {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92);
+  color: #083d31;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+}
+
+.af-yt-card:hover .af-yt-play-badge {
+  background: #ffffff;
+  transform: translate(-50%, -50%) scale(1.06);
+}
+
+.af-yt-title {
+  text-align: center;
+}
+
+/* ==========================================================================
+   Affiliate Header Redesign (72px sticky, 44px pills, compact dropdowns)
+   ========================================================================== */
+.af-header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  height: 72px;
+  padding: 0 28px;
+  background: #ffffff;
+  border-bottom: 1px solid var(--af-border, #e3e9e5);
+  box-shadow: 0 2px 10px rgba(8, 61, 49, 0.04);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.af-header .af-search {
+  flex: 1 1 260px;
+  max-width: 480px;
+  height: 44px;
+  border-radius: 999px;
+  position: relative;
+}
+
+.af-header .af-quick,
+.af-header .af-header-pill-btn {
+  height: 44px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 16px;
+  white-space: nowrap;
+}
+
+.af-header .af-quick {
+  background: var(--af-green, #007c59);
+  color: #ffffff;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.af-header .af-bell-btn {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--af-border, #e3e9e5);
+  background: #ffffff;
+  color: #142820;
+  cursor: pointer;
+}
+
+.af-bell-badge {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--af-green, #007c59);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.af-header-action {
+  position: relative;
+}
+
+.af-header-action .af-chevron {
+  transition: transform 180ms ease;
+}
+
+.af-header-action button[aria-expanded="true"] .af-chevron {
+  transform: rotate(180deg);
+}
+
+.af-header-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #e6f4ef;
+  color: #083d31;
+  font-size: 13px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.af-header-avatar.is-lg {
+  width: 40px;
+  height: 40px;
+  font-size: 16px;
+}
+
+.af-header .af-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 60;
+  max-width: calc(100vw - 24px);
+  background: #ffffff;
+  border: 1px solid var(--af-border, #e3e9e5);
+  border-radius: 14px;
+  box-shadow: 0 14px 32px rgba(8, 61, 49, 0.14);
+  animation: af-pop-in 170ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.af-popover-search {
+  left: 0;
+  right: 0;
+  width: 100%;
+  padding: 8px;
+}
+
+.af-popover-earnings {
+  width: 260px;
+  padding: 14px;
+}
+
+.af-popover-notifications {
+  width: 300px;
+  padding: 14px;
+}
+
+.af-popover-profile {
+  width: 272px;
+  padding: 10px;
+}
+
+.af-profile-summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+}
+
+.af-profile-meta {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.af-profile-meta strong {
+  font-size: 14px;
+  color: #083d31;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.af-profile-meta span {
+  font-size: 12px;
+  color: #007c59;
+  font-weight: 600;
+}
+
+.af-menu-divider {
+  height: 1px;
+  background: var(--af-border, #e3e9e5);
+  margin: 6px 0;
+}
+
+.af-menu-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #142820;
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  text-align: left;
+  box-sizing: border-box;
+}
+
+.af-menu-row:hover {
+  background: #f3f7f5;
+}
+
+.af-menu-row.is-danger {
+  color: #b91c1c;
+}
+
+.af-menu-row.is-danger:hover {
+  background: #fef2f2;
+}
+
+.af-popover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.af-popover-head h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: #083d31;
+}
+
+.af-mark-read-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 0;
+  background: transparent;
+  color: #007c59;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+@keyframes af-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .af-header .af-popover,
+  .af-header-action .af-chevron {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* ==========================================================================
+   Final Banner Layout, 270px Sidebar, Compact Pagination & 16:9 Tutorials
+   ========================================================================== */
+@media (min-width: 951px) {
+  .af-dashboard-body {
+    grid-template-columns: 270px minmax(0, 1fr);
+    gap: 26px;
+    padding: 0 24px 20px;
+  }
+
+  .af-sidebar {
+    width: 270px;
+  }
+}
+
+.af-promotion-carousel {
+  margin-bottom: 10px;
+}
+
+.af-promotion-track {
+  gap: 12px;
+}
+
+.af-promotion-carousel .af-dots {
+  gap: 6px;
+}
+
+.af-promotion-carousel .af-dots button {
+  width: 7px;
+  height: 7px;
+}
+
+.af-promotion-carousel .af-dots button[aria-current="true"] {
+  width: 20px;
+}
+
+.af-tutorial-carousel-section {
+  margin-top: 4px;
+  margin-bottom: 18px;
+}
+
+.af-tutorial-track {
+  gap: 12px;
+}
+
+.af-yt-thumb-wrap {
+  aspect-ratio: 16 / 9;
+}
+
+/* ==========================================================================
+   Promotional Banner Image Proportions (1.808:1, max-height 200px, contain)
+   ========================================================================== */
+.af-promotion-track .af-campaign {
+  aspect-ratio: auto;
+  height: auto;
+  border-radius: 12px;
+  overflow: hidden;
+  background: transparent;
+}
+
+.af-promotion-track .af-campaign img {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 12px;
+}
+
+/* ==========================================================================
+   Earnings Header Button & Dropdown
+   ========================================================================== */
+.af-earnings-total {
+  font-weight: 700;
+  color: #083d31;
+}
+
+.af-popover-earnings {
+  width: 248px;
+  padding: 6px 14px;
+}
+
+.af-earnings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  font-size: 14px;
+  color: #142820;
+}
+
+.af-earnings-row + .af-earnings-row {
+  border-top: 1px solid var(--af-border, #e3e9e5);
+}
+
+.af-earnings-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 500;
+}
+
+.af-earnings-row strong {
+  font-weight: 700;
+  color: #083d31;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+   Sidebar & Profile Card Improvements (280px, 80px silhouette avatar, 48px rows)
+   ========================================================================== */
+@media (min-width: 951px) {
+  .af-dashboard-body {
+    grid-template-columns: 280px minmax(0, 1fr);
+    gap: 24px;
+    padding: 0 24px 20px;
+  }
+
+  .af-sidebar {
+    width: 280px;
+    margin-top: 20px;
+    border-radius: 14px;
+    box-shadow: 0 4px 14px rgba(8, 61, 49, 0.04);
+    scrollbar-width: thin;
+    scrollbar-color: rgba(0, 124, 89, 0.25) transparent;
+  }
+
+  .af-sidebar::-webkit-scrollbar {
+    display: block;
+    width: 5px;
+  }
+
+  .af-sidebar::-webkit-scrollbar-thumb {
+    background: rgba(0, 124, 89, 0.25);
+    border-radius: 999px;
+  }
+}
+
+.af-welcome {
+  padding: 16px 14px;
+}
+
+.af-welcome .af-avatar {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  border: 2px solid rgba(0, 124, 89, 0.14);
+  overflow: hidden;
+  padding: 0;
+  background: #ffffff;
+}
+
+.af-welcome strong {
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.af-sidebar nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.af-sidebar nav a {
+  min-height: 48px;
+  font-size: 15.5px;
+  border-radius: 10px;
+}
+
+.af-sidebar nav a:not(.active):hover {
+  background: rgba(0, 124, 89, 0.08);
+  color: #083d31;
+}
+
+.af-sidebar nav a.active {
+  background: var(--af-green, #007c59);
+  color: #ffffff;
+}
+
+@media (max-width: 600px) {
+  .af-app {
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .af-dashboard-scroll {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .af-app .af-header {
+    display: grid;
+    grid-template-columns: 44px minmax(0,1fr) 44px 44px;
+    grid-template-rows: 56px 44px;
+    gap: 4px 6px;
+    height: auto;
+    min-height: 0;
+    padding: 4px 12px;
+    align-items: center;
+  }
+
+  .af-app .af-header .af-quick {
+    display: none;
+  }
+
+  .af-app .af-header .af-menu-toggle {
+    grid-column: 1;
+    grid-row: 1;
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
+    padding: 0 !important;
+  }
+
+  .af-app .af-header > .brand {
+    grid-column: 2;
+    grid-row: 1;
+    width: auto;
+    min-width: 0;
+    margin: 0;
+    font-size: 20px;
+    gap: 5px;
+  }
+
+  .af-app .af-header .af-header-notifications {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  .af-app .af-header .af-header-profile {
+    grid-column: 4;
+    grid-row: 1;
+  }
+
+  .af-app .af-header .af-header-earnings {
+    display: none;
+  }
+
+  .af-app .af-header .af-search {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    position: relative;
+    inset: auto;
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    height: 44px;
+    margin: 0;
+  }
+
+  .af-app .af-header .af-search input {
+    min-width: 0;
+  }
+
+  .af-app .af-header-action > button {
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .af-app .af-header .af-profile-trigger .af-header-avatar {
+    display: inline-flex !important;
+  }
+
+  .af-app .af-header .af-profile-trigger .af-profile-label,
+  .af-app .af-header .af-profile-trigger .af-chevron {
+    display: none;
+  }
+
+  .af-app .af-header-action .af-popover {
+    position: fixed;
+    top: calc(var(--af-header-height) + 8px);
+    left: 12px;
+    right: 12px;
+    width: auto;
+    max-width: calc(100vw - 24px);
+    max-height: calc(100dvh - var(--af-header-height) - 24px);
+    overflow: auto;
+  }
+
+  .af-app .af-main {
+    padding: 12px 12px 0;
+  }
+
+  .af-app .af-bottom {
+    position: relative;
+    inset: auto;
+    flex: none;
+    width: 100%;
+  }
+}
+
+.af-whatsapp-share {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid #25d366;
+  border-radius: 10px;
+  padding: 8px 12px;
+  background: #25d366;
+  color: #063b1e;
+  font: inherit;
+  font-weight: 650;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.af-whatsapp-share:hover {
+  background: #20bd5a;
+  border-color: #20bd5a;
+  color: #063b1e;
+}
+
+.af-whatsapp-share svg {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+}
+
+.af-share-row .af-whatsapp-share {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.af-list-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.af-list-actions .af-whatsapp-share {
+  font-size: 13px;
+}
+
+.af-promotion-navigation {
+  width: 100%;
+  min-width: 0;
+}
+
+.af-promotion-controls {
+  width: 100%;
+  min-width: 0;
+}
+
+.af-promotion-carousel:focus-visible,
+.af-promotion-carousel :is(button, a):focus-visible,
+.af-whatsapp-share:focus-visible {
+  outline: 3px solid #006644;
+  outline-offset: 2px;
+}
+
+.af-daily-footer .af-promotion-navigation {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+@media (max-width: 420px) {
+  .af-list-actions {
+    justify-content: flex-start;
+  }
+
+  .af-list-actions > * {
+    flex: 1 1 100%;
+  }
+}
